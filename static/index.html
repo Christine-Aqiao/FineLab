@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>FineLab研帆 V1.0</title>
+<style>
+:root{--primary:#165DFF;--primary-light:#e8f3ff;--primary-dark:#0e42d6;--success:#00B42A;--success-light:#e8ffea;--warning:#FF7D00;--warning-light:#fff7e8;--danger:#F53F3F;--danger-light:#ffece8;--disabled:#C9CDD4;--bg:#F7F8FA;--card:#FFF;--border:#E5E6EB;--text:#1D2129;--text-sec:#4E5969;--text-light:#86909C;--radius:8px;--shadow:0 1px 3px rgba(0,0,0,.06);--shadow-md:0 4px 12px rgba(0,0,0,.08)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+
+/* Login */
+.login-page{display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,#f0f5ff,#e8f3ff)}
+.login-card{width:480px;background:#fff;border-radius:16px;box-shadow:0 12px 60px rgba(0,0,0,.12);padding:48px 40px;position:relative}
+.login-card .magic-btn{position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;background:var(--primary-light);border:none;cursor:pointer;font-size:20px;display:flex;align-items:center;justify-content:center;transition:.2s;z-index:5}
+.login-card .magic-btn:hover{background:var(--primary);transform:scale(1.1)}
+.login-card .magic-btn:hover::after{content:'一键免密填入';position:absolute;top:-36px;right:0;background:var(--text);color:#fff;font-size:11px;padding:4px 10px;border-radius:4px;white-space:nowrap}
+.login-card .logo{text-align:center;margin-bottom:28px}
+.login-card .logo h1{font-size:24px;color:var(--primary)}
+.login-card .logo p{font-size:13px;color:var(--text-light);margin-top:4px}
+.login-card .form-group{margin-bottom:18px}
+.login-card label{font-size:13px;font-weight:600;color:var(--text-sec);display:block;margin-bottom:6px}
+.login-card input,.login-card select{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:6px;font-size:14px;font-family:inherit;transition:.2s;background:var(--bg)}
+.login-card input:focus,.login-card select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(22,93,255,.1);background:#fff}
+.login-card .btn{width:100%;padding:12px;background:var(--primary);color:#fff;border:none;border-radius:6px;font-size:15px;font-weight:600;cursor:pointer;margin-top:6px;transition:.2s;position:relative}
+.login-card .btn:hover{background:var(--primary-dark)}
+.login-card .btn.loading{pointer-events:none;color:transparent}
+.login-card .btn.loading::after{content:'';position:absolute;top:50%;left:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite}
+.login-card .error{color:var(--danger);font-size:12px;margin-top:4px;display:none}
+.login-card .footer{text-align:center;margin-top:24px;font-size:12px;color:var(--text-light)}
+.magic-popover{display:none;position:absolute;top:56px;right:0;background:#fff;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.15);width:220px;z-index:10;overflow:hidden;border:1px solid var(--border)}
+.magic-popover.show{display:block}
+.magic-popover .item{padding:12px 16px;cursor:pointer;font-size:13px;transition:.15s;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border)}
+.magic-popover .item:hover{background:var(--primary-light);color:var(--primary)}
+.magic-popover .item:last-child{border-bottom:none}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* App Layout */
+.app-layout{display:none;min-height:100vh}
+.topbar{height:60px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;position:fixed;top:0;left:0;right:0;z-index:100;box-shadow:var(--shadow)}
+.topbar .logo{font-size:17px;font-weight:700;color:var(--primary);white-space:nowrap;cursor:pointer}
+.topbar .breadcrumb{display:flex;align-items:center;gap:6px;margin-left:12px;font-size:13px;color:var(--text-light)}
+.topbar .breadcrumb span{cursor:pointer}.topbar .breadcrumb span:hover{color:var(--primary)}
+.topbar .breadcrumb .sep{color:var(--border);cursor:default}
+.topbar .breadcrumb .sep:hover{color:var(--border)}
+.topbar-actions{display:flex;align-items:center;gap:12px;margin-left:auto}
+.icon-btn{width:36px;height:36px;border-radius:50%;border:none;background:none;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:.2s;position:relative}
+.icon-btn:hover{background:var(--bg)}.icon-btn .badge{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:var(--danger);color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center}
+.user-info{display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 8px;border-radius:6px;font-size:13px}.user-info:hover{background:var(--bg)}
+.user-info .avatar{width:32px;height:32px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+
+.back-svg{display:none;cursor:pointer;padding:4px;border-radius:4px;transition:.2s;flex-shrink:0;background:none;border:none}
+.back-svg:hover{background:var(--primary-light)}
+.back-svg svg{width:20px;height:20px;display:block}
+
+/* Sidebar */
+.sidebar{width:220px;background:#fff;border-right:1px solid var(--border);position:fixed;top:60px;left:0;bottom:0;overflow-y:auto;padding:8px 0;z-index:90}
+.sidebar .nav-group-title{font-size:11px;color:var(--text-light);text-transform:uppercase;letter-spacing:1px;padding:12px 20px 4px;font-weight:600}
+.sidebar .nav-item{display:flex;align-items:center;gap:10px;padding:10px 20px;cursor:pointer;font-size:13px;color:var(--text-sec);transition:.15s;border-left:3px solid transparent;margin:1px 0}
+.sidebar .nav-item:hover{background:var(--bg);color:var(--primary)}
+.sidebar .nav-item.active{background:var(--primary-light);color:var(--primary);font-weight:600;border-left-color:var(--primary)}
+.sidebar .version{font-size:11px;color:var(--text-light);text-align:center;padding:16px;border-top:1px solid var(--border);margin-top:8px}
+
+/* Main */
+.main-wrap{margin-left:220px;margin-top:60px;display:flex;transition:all .3s}
+.main-content{flex:1;padding:24px;min-height:calc(100vh - 60px);transition:all .3s}
+.page{display:none}.page.active{display:block}
+.page-header{margin-bottom:20px;display:flex;align-items:center;gap:12px}
+.page-header h2{font-size:20px;font-weight:700}
+
+/* Right Panel */
+.right-panel{width:260px;background:#fff;border-left:1px solid var(--border);overflow-y:auto;padding:16px;transition:all .3s ease;flex-shrink:0;position:relative}
+.right-panel.collapsed{width:0;padding:0;overflow:hidden;opacity:0;border-left:none}
+.panel-toggle{position:absolute;left:-16px;top:50%;transform:translateY(-50%);width:16px;height:48px;background:var(--border);border:none;border-radius:8px 0 0 8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--text-light);transition:.2s;z-index:5;font-family:inherit}
+.panel-toggle:hover{background:var(--primary);color:#fff}
+.right-panel h4{font-size:14px;margin-bottom:12px}
+.todo-item{padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;cursor:pointer}.todo-item:hover{color:var(--primary)}
+
+/* Cards */
+.card{background:var(--card);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);border:1px solid var(--border);margin-bottom:16px}
+.card h3{font-size:15px;font-weight:600;margin-bottom:12px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:20px}
+.stat-card{background:var(--card);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);border:1px solid var(--border);transition:.2s;cursor:pointer}
+.stat-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);border-color:var(--primary)}
+.stat-card .label{font-size:12px;color:var(--text-light);font-weight:500}
+.stat-card .value{font-size:28px;font-weight:800;margin:4px 0}
+.stat-card .change{font-size:12px}.change.up{color:var(--success)}.change.down{color:var(--danger)}
+
+/* Tags */
+.tag{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:500}
+.tag-green{background:var(--success-light);color:var(--success)}
+.tag-yellow{background:var(--warning-light);color:var(--warning)}
+.tag-red{background:var(--danger-light);color:var(--danger)}
+.tag-blue{background:var(--primary-light);color:var(--primary)}
+.tag-gray{background:#f2f3f5;color:var(--text-light)}
+
+/* Tables */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:10px 12px;background:var(--bg);font-weight:600;color:var(--text-sec);font-size:12px;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--border);cursor:pointer;user-select:none}
+th:hover{color:var(--primary)}
+th .sort-arrow{font-size:10px;margin-left:4px}
+td{padding:10px 12px;border-bottom:1px solid var(--border)}tr:hover td{background:#fafbfc}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;transition:.2s;font-family:inherit;position:relative}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-dark)}.btn-primary:disabled{opacity:.4;cursor:not-allowed}
+.btn-outline{background:#fff;color:var(--primary);border:1.5px solid var(--primary)}.btn-outline:hover{background:var(--primary-light)}
+.btn-danger{background:var(--danger);color:#fff}.btn-success{background:var(--success);color:#fff}.btn-sm{padding:4px 12px;font-size:12px}.btn-group{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.btn.loading{pointer-events:none;color:transparent!important}
+.btn.loading::after{content:'';position:absolute;top:50%;left:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite}
+.btn-outline.loading::after{border-color:rgba(22,93,255,.2);border-top-color:var(--primary)}
+
+/* Forms */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-field{display:flex;flex-direction:column;gap:4px}.form-field.full{grid-column:1/-1}
+.form-field label{font-size:13px;font-weight:600;color:var(--text-sec)}
+.form-field input,.form-field select,.form-field textarea{padding:9px 12px;border:1.5px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit;background:var(--bg);transition:.2s}
+.form-field input:focus,.form-field select:focus,.form-field textarea:focus{outline:none;border-color:var(--primary);background:#fff}
+.ai-high{border-color:var(--success)!important;background:#f6ffed!important}
+.ai-mid{border-color:var(--warning)!important;background:var(--warning-light)!important}
+.ai-low{background:#f5f5f5!important;color:var(--text-light)}
+
+/* Tabs */
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:16px;overflow-x:auto}
+.tab-btn{padding:10px 20px;border:none;background:none;font-size:13px;font-weight:500;color:var(--text-light);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:.2s;font-family:inherit;white-space:nowrap}
+.tab-btn:hover{color:var(--primary)}.tab-btn.active{color:var(--primary);font-weight:600;border-bottom-color:var(--primary)}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:12px;width:650px;max-width:90vw;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal.wide{width:900px}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)}
+.modal-header h3{font-size:16px;margin:0}.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-light);font-family:inherit}
+.modal-body{padding:20px}.modal-footer{padding:12px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+
+/* Drawer */
+.drawer-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.3);z-index:200}
+.drawer-overlay.show{display:block}
+.drawer{position:fixed;top:0;right:-620px;width:580px;max-width:95vw;bottom:0;background:#fff;z-index:201;transition:right .3s ease;overflow-y:auto;padding:24px;box-shadow:-8px 0 24px rgba(0,0,0,.1)}
+.drawer.show{right:0}
+.config-drawer{position:fixed;top:0;right:-440px;width:420px;bottom:0;background:#fff;z-index:201;transition:right .3s ease;overflow-y:auto;padding:24px;box-shadow:-8px 0 24px rgba(0,0,0,.1)}
+.config-drawer.show{right:0}
+
+/* Dash Grid */
+.dash-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.dash-card{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);border:1px solid var(--border);position:relative;transition:.2s}
+.dash-card.dragging{opacity:.5;border:2px dashed var(--primary)}
+.dash-card.drag-over{border:2px dashed var(--primary);background:var(--primary-light)}
+.dash-card h4{font-size:14px;margin-bottom:8px}
+.card-tools{position:absolute;top:8px;right:8px;display:flex;gap:4px}
+.card-tools button{background:none;border:none;cursor:pointer;color:var(--text-light);font-size:14px;font-family:inherit;padding:2px 6px;border-radius:3px}
+.card-tools button:hover{background:var(--bg);color:var(--danger)}
+
+/* Kanban */
+.kanban-board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;overflow-x:auto}
+.kanban-col{background:var(--bg);border-radius:var(--radius);padding:12px;min-height:200px}
+.kanban-col h4{font-size:13px;margin-bottom:8px;color:var(--text-sec)}
+.kanban-card{background:var(--card);border-radius:6px;padding:12px;margin-bottom:8px;box-shadow:var(--shadow);cursor:pointer;transition:.2s;font-size:12px}
+.kanban-card:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}
+.kanban-card .progress-bar{height:6px;background:var(--bg);border-radius:3px;margin-top:6px;overflow:hidden}
+.kanban-card .progress-bar .fill{height:100%;border-radius:3px}
+
+/* Timeline */
+.timeline{position:relative;padding-left:30px}
+.timeline::before{content:'';position:absolute;left:12px;top:0;bottom:0;width:2px;background:var(--border)}
+.timeline-item{position:relative;margin-bottom:24px}
+.timeline-item::before{content:'';position:absolute;left:-24px;top:4px;width:12px;height:12px;border-radius:50%;border:2px solid var(--primary);background:#fff}
+.timeline-item.done::before{background:var(--success);border-color:var(--success)}
+.timeline-item.active::before{background:var(--primary);border-color:var(--primary);box-shadow:0 0 0 4px rgba(22,93,255,.2)}
+.timeline-item .tl-date{font-size:11px;color:var(--text-light)}
+.timeline-item .tl-title{font-weight:600;font-size:14px}
+
+/* Toast */
+.toast{position:fixed;top:80px;right:24px;z-index:300;padding:12px 24px;border-radius:8px;font-size:14px;font-weight:600;color:#fff;transform:translateX(120%);transition:.3s;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.toast.show{transform:translateX(0)}.toast.success{background:var(--success)}.toast.error{background:var(--danger)}.toast.warning{background:var(--warning)}
+
+/* Flow Steps */
+.flow-steps{display:flex;align-items:center;gap:8px;margin-bottom:16px;font-size:13px;flex-wrap:wrap}
+.flow-step{padding:6px 14px;border-radius:16px;background:var(--bg);color:var(--text-light)}.flow-step.done{background:var(--success-light);color:var(--success)}.flow-step.active{background:var(--primary-light);color:var(--primary);font-weight:600}
+.flow-arrow{color:var(--border)}
+
+/* Upload Zone */
+.upload-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:30px;text-align:center;cursor:pointer;transition:.2s}
+.upload-zone:hover{border-color:var(--primary);background:var(--primary-light)}
+.upload-zone.dragover{border-color:var(--primary);background:var(--primary-light)}
+
+/* Permission Tree */
+.perm-tree{font-size:13px}
+.perm-tree .tree-node{padding:6px 0;border-bottom:1px solid var(--border)}
+.perm-tree .tree-node .node-label{display:flex;align-items:center;gap:8px;font-weight:500}
+.perm-tree .tree-children{margin-left:24px;margin-top:4px}
+.perm-tree .child-row{display:flex;align-items:center;gap:16px;padding:4px 0;font-size:12px}
+
+/* Filter bar */
+.filter-bar{display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.filter-bar select,.filter-bar input{padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:12px;font-family:inherit;background:#fff}
+
+/* History timeline in drawer */
+.history-item{padding:10px 0;border-bottom:1px solid var(--border);font-size:12px}
+.history-item .rollback-btn{cursor:pointer;color:var(--primary);font-size:11px;margin-left:8px}
+.history-item .rollback-btn:hover{text-decoration:underline}
+
+/* Progress bar */
+.progress-bar{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin-top:4px}
+.progress-bar .fill{height:100%;border-radius:4px;transition:width .3s}
+
+/* Drill-down modal table */
+.drill-table{max-height:400px;overflow-y:auto}
+
+/* Floating action bar */
+.float-action-bar{position:sticky;bottom:0;background:var(--card);border-top:2px solid var(--primary);padding:12px;display:flex;gap:8px;justify-content:center;box-shadow:0 -4px 12px rgba(0,0,0,.1);margin-top:16px;border-radius:0 0 var(--radius) var(--radius)}
+
+@media(max-width:768px){.sidebar{width:180px}.main-wrap{margin-left:180px}.kanban-board{grid-template-columns:1fr}.form-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- ====== LOGIN ====== -->
+<div class="login-page" id="loginPage">
+<div class="login-card">
+<button class="magic-btn" id="magicBtn" title="一键免密填入">&#9889;</button>
+<div class="magic-popover" id="magicPopover"></div>
+<div class="logo"><h1>FineLab 研帆</h1><p>AI驱动高校科研全链路管理系统 V1.0</p></div>
+<div class="form-group"><label>登录角色</label><select id="loginRole"><option value="" disabled selected>请选择登录角色</option><option value="super_admin">校级超级管理员</option><option value="dept_admin">院系/职能管理员</option><option value="teacher">科研教师</option><option value="assistant">科研助理（学生/秘书）</option><option value="reviewer">学术评审员</option></select></div>
+<div class="form-group"><label>账号</label><input id="loginUser" placeholder="请输入工号/统一账号" autocomplete="off"></div>
+<div class="form-group"><label>密码</label><input type="password" id="loginPass" placeholder="请输入登录密码"></div>
+<div class="error" id="loginError"></div>
+<button class="btn" id="loginBtn" onclick="doLogin()">登 录</button>
+<div class="footer">系统版本 V1.0 &middot; FineLab研帆 &middot; 隐私协议 &middot; 使用条款</div>
+</div></div>
+
+<!-- ====== APP LAYOUT ====== -->
+<div class="app-layout" id="appLayout">
+<div class="topbar">
+<div class="logo" onclick="navigateTo('dashboard')">FineLab 研帆</div>
+<div class="breadcrumb" id="breadcrumb"><span onclick="navigateTo('dashboard')">首页</span></div>
+<button class="back-svg" id="backBtn" onclick="goBack()" title="返回">
+<svg viewBox="0 0 24 24" fill="none" stroke="#86909C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+</button>
+<div class="topbar-actions">
+<button class="icon-btn" id="historyBtn" onclick="openHistoryDrawer()" title="历史记录">&#128337;<span class="badge" id="historyBadge" style="display:none">0</span></button>
+<button class="icon-btn" onclick="navigateTo('messages')">&#128276;<span class="badge" id="notifBadge">4</span></button>
+<button class="icon-btn" onclick="showHelp()">?</button>
+<div class="user-info"><div class="avatar" id="userAvatar">SA</div><div><div id="userName" style="font-weight:500">周老师</div><div id="userRole" style="font-size:11px;color:var(--text-light)">管理员</div></div></div>
+<button class="icon-btn" onclick="doLogout()" title="退出登录" style="font-size:16px">&#10140;</button>
+</div></div>
+
+<div class="sidebar" id="sidebar"></div>
+
+<div class="main-wrap" id="mainWrap">
+<div class="main-content" id="mainContent"></div>
+<div class="right-panel" id="rightPanel">
+<button class="panel-toggle" id="panelToggle" onclick="toggleRightPanel()">&gt;</button>
+<h4>&#128203; 待办审批</h4>
+<div class="todo-item" onclick="navigateTo('fund-reimburse')"><div>孙教授 - 版面费报销</div><div style="font-size:11px;color:var(--text-light)">AI预审通过 &middot; 待导师确认</div></div>
+<div class="todo-item" onclick="navigateTo('proj-workbench')"><div>国自然申报形式审查</div><div style="font-size:11px;color:var(--text-light)">1项需整改</div></div>
+<h4 style="margin-top:16px">&#9889; 快捷操作</h4>
+<div class="todo-item" onclick="navigateTo('fund-reimburse')">&#10133; 发起报销</div>
+<div class="todo-item" onclick="navigateTo('proj-workbench')">&#128221; 新建申报</div>
+<div class="todo-item" onclick="navigateTo('project-mgmt')">&#128218; 项目管理</div>
+</div></div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Help Modal -->
+<div class="modal-overlay" id="helpModal"><div class="modal"><div class="modal-header"><h3>&#128214; 帮助中心 - FineLab研帆 V1.0</h3><button class="modal-close" onclick="closeHelp()">&#10005;</button></div><div class="modal-body"><h4>关于系统</h4><p style="font-size:13px;color:var(--text-sec);margin:8px 0">AI驱动高校多源科研数据全自动治理与科研全链路管理系统。系统版本：<b>V1.0</b></p><h4 style="margin-top:16px">5种角色</h4><table style="margin-top:8px"><tr><th>角色</th><th>权限说明</th></tr><tr><td>校级超管</td><td>全系统配置、账号管理、审计</td></tr><tr><td>院系管理员</td><td>本级审批、报表、流程配置</td></tr><tr><td>科研教师</td><td>项目、经费、成果、授权代办</td></tr><tr><td>科研助理</td><td>代办填报（敏感字段脱敏***）</td></tr><tr><td>学术评审员</td><td>查看成果、画像、评价报告、审批申报书</td></tr></table><h4 style="margin-top:16px">新增功能 V1.0</h4><p style="font-size:13px;color:var(--text-sec)">项目管理模块 (看板/甘特图/经费跟踪/文档协作) | RBAC数据看板 | 拖拽自定义仪表盘 | 历史记录与撤销 | 申报书档案管理 | 评审员工作台 | 增强合规审查</p><h4 style="margin-top:16px">AI置信度规则</h4><p style="font-size:13px;color:var(--text-sec)">&ge;95% 自动填充 | 80%-94% 黄色边框 | &lt;80% 留空手动</p></div></div></div>
+
+<!-- Generic Modal -->
+<div class="modal-overlay" id="genericModal"><div class="modal" id="genericModalInner"><div class="modal-header"><h3 id="genericModalTitle"></h3><button class="modal-close" onclick="closeModal()">&#10005;</button></div><div class="modal-body" id="genericModalBody"></div><div class="modal-footer" id="genericModalFooter"></div></div></div>
+
+<!-- Drawer -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div><div class="drawer" id="drawer"></div>
+
+<!-- History Drawer -->
+<div class="drawer-overlay" id="historyOverlay" onclick="closeHistoryDrawer()"></div><div class="drawer" id="historyDrawer"></div>
+
+<!-- Dash Config Drawer -->
+<div class="config-drawer" id="configDrawer"></div>
+
+<script>
+// ============ ECharts ============
+var _echartsReady=false,_echartsLoading=false,_echartsCallbacks=[];
+function loadECharts(cb){
+  if(typeof echarts!=='undefined'){_echartsReady=true;cb();return;}
+  _echartsCallbacks.push(cb);
+  if(_echartsLoading)return;_echartsLoading=true;
+  var s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js';
+  s.onload=function(){_echartsReady=true;var c=_echartsCallbacks.slice();_echartsCallbacks=[];c.forEach(function(f){f();});};
+  s.onerror=function(){_echartsReady=false;_echartsCallbacks=[];};
+  document.head.appendChild(s);
+}
+
+// ============ GLOBAL STATE ============
+var ROLES={super_admin:'校级超级管理员',dept_admin:'院系管理员',teacher:'科研教师',assistant:'科研助理（学生/秘书）',reviewer:'学术评审员'};
+var AVATARS={super_admin:'SA',dept_admin:'DA',teacher:'TE',assistant:'AS',reviewer:'RE'};
+var ACCOUNTS={super_admin:{u:'admin',p:'admin123',n:'周老师',c:'信息化处',t:'系统管理员',id:1},dept_admin:{u:'dept_admin',p:'admin123',n:'赵老师',c:'科研处',t:'科研处处长',id:2},teacher:{u:'teacher_sun',p:'admin123',n:'孙教授',c:'计算机学院',t:'教授/博导',id:3},assistant:{u:'student_lin',p:'admin123',n:'林师兄',c:'计算机学院',t:'博士研究生',id:4},reviewer:{u:'reviewer_wang',p:'admin123',n:'王教授',c:'学术委员会',t:'评审专家',id:5}};
+
+var currentUser=null,currentRole=null,currentPage='dashboard',pageHistory=[],rightPanelCollapsed=false;
+var $S={projects:[],achievements:[],enterprises:[],users:[],expenses:[],delegations:[],stats:{total_projects:0,active_projects:0,total_achievements:0,total_funding:0,used_funding:0,execution_rate:0,pending_reviews:0,risk_count:0},proposals:[],permissions:[],dataSources:[],docFields:{standard:[],custom:[]},historyLogs:[],kanbanData:{},reviewerSubmissions:[]};
+var archiveTab='projects',reviewResult=null,selectedAchvIds=[],matchTopN=5,activeProjectId=null,projectDetailTab='overview';
+var btnLoadingStates={};
+
+window.addEventListener('hashchange',function(){archiveTab=location.hash.replace('#','')||'projects';if(currentPage==='data-archive')renderPage('data-archive');});
+
+// ============ LOADING STATE MANAGEMENT ============
+function setBtnLoading(el,loading){
+  if(typeof el==='string')el=document.getElementById(el);
+  if(!el)return;
+  if(loading){el.classList.add('loading');el.disabled=true;}
+  else{el.classList.remove('loading');el.disabled=false;}
+}
+
+async function withLoading(btnId,fn){
+  var el=document.getElementById(btnId);
+  setBtnLoading(el||btnId,true);
+  try{await fn();}catch(e){console.error(e);}
+  setBtnLoading(el||btnId,false);
+}
+
+// ============ HISTORY LOGGING ============
+function logHistory(page,action,detail,snapshot){
+  fetch('/api/history/log',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({
+    user_id:currentUser?currentUser.id:0,user_name:currentUser?currentUser.name:'',page:page,action:action,detail:detail,snapshot:JSON.stringify(snapshot||{})
+  })}).catch(function(){});
+  updateHistoryBadge();
+}
+
+function updateHistoryBadge(){
+  fetch('/api/history?limit=50').then(function(r){return r.json();}).then(function(logs){
+    $S.historyLogs=logs;
+    var badge=document.getElementById('historyBadge');
+    if(logs.length>0){badge.style.display='flex';badge.textContent=logs.length>99?'99+':logs.length;}
+    else{badge.style.display='none';}
+  }).catch(function(){});
+}
+
+function openHistoryDrawer(){
+  var drawer=document.getElementById('historyDrawer');
+  var h='<h3>&#128337; 操作历史记录</h3><button style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-light);font-family:inherit" onclick="closeHistoryDrawer()">&#10005;</button>';
+  h+='<p style="font-size:12px;color:var(--text-light);margin:8px 0 16px">记录所有数据变更操作，点击"撤销"可回滚至该状态</p>';
+  if($S.historyLogs.length===0)h+='<p style="color:var(--text-light);text-align:center;padding:40px">暂无操作记录</p>';
+  for(var i=0;i<$S.historyLogs.length;i++){
+    var log=$S.historyLogs[i];
+    h+='<div class="history-item"><b>'+log.user_name+'</b> '+log.action+'<br><span style="color:var(--text-light)">'+log.detail+'</span><br><span style="font-size:10px;color:var(--disabled)">'+log.created_at+'</span> <span class="rollback-btn" onclick="rollbackHistory('+log.id+')">&#8634; 撤销</span></div>';
+  }
+  drawer.innerHTML=h;drawer.classList.add('show');
+  document.getElementById('historyOverlay').classList.add('show');
+}
+
+function closeHistoryDrawer(){
+  document.getElementById('historyDrawer').classList.remove('show');
+  document.getElementById('historyOverlay').classList.remove('show');
+}
+
+function rollbackHistory(logId){
+  withLoading(null,async function(){
+    var r=await fetch('/api/history/rollback',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({log_id:logId})});
+    var d=await r.json();
+    showToast(d.message,'warning');
+    closeHistoryDrawer();
+    await loadData();renderPage(currentPage);
+  });
+}
+
+// ============ AUTH ============
+async function doLogin(){
+  var role=document.getElementById('loginRole').value;
+  var u=document.getElementById('loginUser').value;
+  var p=document.getElementById('loginPass').value;
+  if(!role||!u||!p){showLoginError('请填写所有字段');return;}
+  var acct=ACCOUNTS[role];
+  if(!acct||u!==acct.u||p!==acct.p){showLoginError('账号或密码错误');return;}
+  setBtnLoading('loginBtn',true);
+  try{
+    var r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({username:u,password:p})});
+    if(!r.ok)throw new Error('认证失败');
+    var d=await r.json();
+    currentUser=d.user;currentRole=currentUser.role;
+    document.getElementById('loginPage').style.display='none';
+    document.getElementById('appLayout').style.display='block';
+    document.getElementById('userName').textContent=currentUser.name;
+    document.getElementById('userRole').textContent=ROLES[currentRole];
+    document.getElementById('userAvatar').textContent=AVATARS[currentRole];
+    await loadData();buildSidebar();navigateTo('dashboard');
+    showToast('欢迎回来，'+currentUser.name+' | V1.0 系统5','success');
+    updateHistoryBadge();
+  }catch(e){showLoginError(e.message==='认证失败'?'账号或密码错误':'服务器连接失败，请确认系统已启动 (http://localhost:8005)');}
+  setBtnLoading('loginBtn',false);
+}
+
+function showLoginError(msg){var e=document.getElementById('loginError');e.textContent=msg;e.style.display='block';}
+
+async function loadData(){
+  try{
+    var roleParam=currentRole||'super_admin';
+    var uid=currentUser?currentUser.id:1;
+    var results=await Promise.all([
+      fetch('/api/projects').then(function(r){return r.json();}),
+      fetch('/api/achievements').then(function(r){return r.json();}),
+      fetch('/api/enterprises').then(function(r){return r.json();}),
+      fetch('/api/users').then(function(r){return r.json();}),
+      fetch('/api/dashboard/stats?role='+roleParam+'&user_id='+uid).then(function(r){return r.json();}),
+      fetch('/api/data-sources').then(function(r){return r.json();}),
+      fetch('/api/roles/permissions?role='+roleParam).then(function(r){return r.json();}),
+      fetch('/api/doc-parse/fields').then(function(r){return r.json();})
+    ]);
+    $S.projects=results[0];$S.achievements=results[1];$S.enterprises=results[2];$S.users=results[3];$S.stats=results[4];
+    $S.dataSources=results[5];$S.permissions=results[6];$S.docFields=results[7];
+  }catch(e){console.error(e);}
+}
+
+function doLogout(){
+  currentUser=null;currentRole=null;pageHistory=[];
+  document.getElementById('loginPage').style.display='flex';
+  document.getElementById('appLayout').style.display='none';
+  document.getElementById('loginError').style.display='none';
+  document.getElementById('loginRole').value='';
+}
+
+// Magic fill
+document.getElementById('magicBtn').addEventListener('click',function(e){e.stopPropagation();document.getElementById('magicPopover').classList.toggle('show');});
+document.addEventListener('click',function(){document.getElementById('magicPopover').classList.remove('show');});
+(function(){
+  var h='';
+  for(var role in ACCOUNTS){
+    var acct=ACCOUNTS[role];
+    h+='<div class="item" onclick="magicFill(\''+role+'\')"><span>&#128100; '+acct.n+'</span><span style="font-size:10px;color:var(--text-light);margin-left:auto">'+ROLES[role]+'</span></div>';
+  }
+  document.getElementById('magicPopover').innerHTML=h;
+})();
+
+function magicFill(role){
+  document.getElementById('loginRole').value=role;
+  document.getElementById('loginUser').value=ACCOUNTS[role].u;
+  document.getElementById('loginPass').value=ACCOUNTS[role].p;
+  document.getElementById('loginError').style.display='none';
+  document.getElementById('magicPopover').classList.remove('show');
+  showToast('已填入 '+ACCOUNTS[role].n,'success');
+}
+
+// ============ NAVIGATION ============
+function buildSidebar(){
+  var r=currentRole,h='';
+  h+='<div class="nav-group"><div class="nav-group-title">&#127968; 首页</div><div class="nav-item active" data-page="dashboard">&#128202; 工作台首页</div></div>';
+  if(r==='super_admin'||r==='dept_admin'){h+='<div class="nav-group"><div class="nav-group-title">&#128272; 模块一：权限协同</div><div class="nav-item" data-page="auth-accounts">&#128101; 账号管理</div><div class="nav-item" data-page="auth-roles">&#128295; 角色配置</div></div>';}
+  if(r==='teacher'){h+='<div class="nav-group"><div class="nav-group-title">&#128272; 模块一：权限协同</div><div class="nav-item" data-page="auth-delegation">&#128273; 分级授权代办</div></div>';}
+  if(r==='assistant'){h+='<div class="nav-group"><div class="nav-group-title">&#128272; 模块一：权限协同</div><div class="nav-item" data-page="auth-tasks">&#128203; 代办任务中心</div></div>';}
+  h+='<div class="nav-group"><div class="nav-group-title">&#128451; 模块二：数据治理</div><div class="nav-item" data-page="data-sources">&#128279; 数据连接器</div><div class="nav-item" data-page="data-parse">&#128196; 文档解析中心</div><div class="nav-item" data-page="data-clean">&#129529; 数据清洗与消歧</div><div class="nav-item" data-page="data-archive">&#128218; 科研档案</div></div>';
+  if(r==='teacher'||r==='assistant'){h+='<div class="nav-group"><div class="nav-group-title">&#128221; 模块三：项目申报</div><div class="nav-item" data-page="proj-opportunities">&#128225; 申报机会广场</div><div class="nav-item" data-page="proj-workbench">&#128221; 申报工作台</div><div class="nav-item" data-page="proposals-archive">&#128206; 申报书档案</div></div>';}
+  if(r==='reviewer'){h+='<div class="nav-group"><div class="nav-group-title">&#128221; 模块三：项目申报</div><div class="nav-item" data-page="reviewer-workbench">&#128270; 评审工作台</div></div>';}
+  h+='<div class="nav-group"><div class="nav-group-title">&#128176; 模块四：经费风控</div><div class="nav-item" data-page="fund-reimburse">&#128179; 费用报销</div><div class="nav-item" data-page="fund-budget">&#128200; 预算监控</div></div>';
+  h+='<div class="nav-group"><div class="nav-group-title">&#127942; 模块五：成果评价</div><div class="nav-item" data-page="achv-archive">&#128228; 成果档案</div><div class="nav-item" data-page="achv-eval">&#127912; AI效能分析</div></div>';
+  h+='<div class="nav-group"><div class="nav-group-title">&#129309; 模块六：成果转化</div><div class="nav-item" data-page="trans-match">&#128279; 产学研匹配</div></div>';
+  h+='<div class="nav-group"><div class="nav-group-title">&#128218; 模块七：项目管理 (新)</div><div class="nav-item" data-page="project-mgmt">&#128203; 项目总览</div></div>';
+  if(r==='super_admin'||r==='dept_admin'){h+='<div class="nav-group"><div class="nav-group-title">&#128200; 仪表盘</div><div class="nav-item" data-page="dash-bigscreen">&#128250; 校级驾驶舱</div></div>';}
+  h+='<div class="nav-group"><div class="nav-group-title">&#9881; 系统</div><div class="nav-item" data-page="audit-logs">&#128203; 审计日志</div><div class="nav-item" data-page="messages">&#128276; 消息中心</div></div>';
+  h+='<div class="version">FineLab研帆 <b>V1.0</b><br>AI驱动高校科研全链路管理系统</div>';
+  document.getElementById('sidebar').innerHTML=h;
+  var items=document.querySelectorAll('.nav-item');
+  for(var i=0;i<items.length;i++){items[i].addEventListener('click',function(){navigateTo(this.dataset.page);});}
+}
+
+function navigateTo(page,addHistory){
+  if(addHistory!==false&&currentPage!==page)pageHistory.push(currentPage);
+  currentPage=page;projectDetailTab='overview';
+  var items=document.querySelectorAll('.nav-item');
+  for(var i=0;i<items.length;i++){items[i].classList.remove('active');}
+  var nav=document.querySelector('.nav-item[data-page="'+page+'"]');if(nav)nav.classList.add('active');
+  updateBreadcrumb(page);
+  document.getElementById('backBtn').style.display=pageHistory.length>0?'inline':'none';
+  renderPage(page);window.scrollTo(0,0);
+}
+
+function goBack(){
+  if(pageHistory.length>0){
+    var prev=pageHistory.pop();currentPage=prev;
+    updateBreadcrumb(prev);
+    document.getElementById('backBtn').style.display=pageHistory.length>0?'inline':'none';
+    var items=document.querySelectorAll('.nav-item');
+    for(var i=0;i<items.length;i++){items[i].classList.remove('active');}
+    var nav=document.querySelector('.nav-item[data-page="'+prev+'"]');if(nav)nav.classList.add('active');
+    renderPage(prev);
+  }
+}
+
+function updateBreadcrumb(page){
+  var names={dashboard:'首页','auth-accounts':'账号管理','auth-roles':'角色配置','auth-delegation':'授权代办','auth-tasks':'代办任务','data-sources':'数据连接器','data-parse':'文档解析','data-clean':'数据清洗与消歧','data-archive':'科研档案','proj-opportunities':'申报机会','proj-workbench':'申报工作台','proposals-archive':'申报书档案','reviewer-workbench':'评审工作台','fund-reimburse':'费用报销','fund-budget':'预算监控','achv-archive':'成果档案','achv-eval':'AI效能分析','trans-match':'产学研匹配','project-mgmt':'项目管理','project-detail':'项目详情','dash-bigscreen':'校级驾驶舱','audit-logs':'审计日志','messages':'消息中心'};
+  document.getElementById('breadcrumb').innerHTML='<span onclick="navigateTo(\'dashboard\')">首页</span><span class="sep">&#8250;</span><span>'+ (names[page]||page) +'</span>';
+}
+
+function toggleRightPanel(){
+  rightPanelCollapsed=!rightPanelCollapsed;
+  var p=document.getElementById('rightPanel');
+  var t=document.getElementById('panelToggle');
+  if(rightPanelCollapsed){p.classList.add('collapsed');t.innerHTML='&lt;';}
+  else{p.classList.remove('collapsed');t.innerHTML='&gt;';}
+}
+
+// ============ PAGE RENDERER ============
+function renderPage(page){
+  var mc=document.getElementById('mainContent');
+  switch(page){
+    case 'dashboard':mc.innerHTML=renderDashboard();setTimeout(initDashboardCharts,200);break;
+    case 'auth-accounts':mc.innerHTML=renderAuthAccounts();break;
+    case 'auth-roles':mc.innerHTML=renderAuthRoles();break;
+    case 'auth-delegation':mc.innerHTML=renderDelegation();break;
+    case 'auth-tasks':mc.innerHTML=renderAuthTasks();break;
+    case 'data-sources':mc.innerHTML=renderDataSources();break;
+    case 'data-parse':mc.innerHTML=renderDataParse();break;
+    case 'data-clean':mc.innerHTML=renderDataClean();break;
+    case 'data-archive':mc.innerHTML=renderDataArchive();break;
+    case 'proj-opportunities':mc.innerHTML=renderProjOpps();break;
+    case 'proj-workbench':mc.innerHTML=renderProjWorkbench();break;
+    case 'proposals-archive':mc.innerHTML=renderProposalsArchive();loadProposals();break;
+    case 'reviewer-workbench':mc.innerHTML=renderReviewerWorkbench();loadReviewerSubmissions();break;
+    case 'fund-reimburse':mc.innerHTML=renderFundReimburse();break;
+    case 'fund-budget':mc.innerHTML=renderFundBudget();break;
+    case 'achv-archive':mc.innerHTML=renderAchvArchive();break;
+    case 'achv-eval':mc.innerHTML=renderAchvEval();break;
+    case 'trans-match':mc.innerHTML=renderTransMatch();break;
+    case 'project-mgmt':mc.innerHTML=renderProjectMgmt();setTimeout(initProjectKanban,300);break;
+    case 'project-detail':mc.innerHTML=renderProjectDetail();setTimeout(initProjectDetailCharts,300);break;
+    case 'dash-bigscreen':mc.innerHTML=renderDashBigscreen();setTimeout(initDashboardCharts,200);break;
+    case 'audit-logs':mc.innerHTML=renderAuditLogs();break;
+    case 'messages':mc.innerHTML=renderMessages();break;
+  }
+}
+
+// ============ DASHBOARD (RBAC) ============
+function renderDashboard(){
+  var s=$S.stats,isAdmin=currentRole==='super_admin'||currentRole==='dept_admin';
+  var cards='<div class="stat-grid">';
+  if(isAdmin){
+    cards+='<div class="stat-card" onclick="navigateTo(\'data-archive\');location.hash=\'projects\'"><div class="label">在研项目</div><div class="value">'+s.active_projects+'</div></div>';
+    cards+='<div class="stat-card" onclick="navigateTo(\'fund-budget\')"><div class="label">科研经费总额</div><div class="value">'+(s.total_funding/100000000).toFixed(2)+'<span style="font-size:14px;font-weight:500"> 亿</span></div></div>';
+    cards+='<div class="stat-card" onclick="navigateTo(\'data-archive\');location.hash=\'papers\'"><div class="label">成果总量</div><div class="value">'+s.total_achievements+'</div></div>';
+    cards+='<div class="stat-card" onclick="navigateTo(\'fund-reimburse\')"><div class="label">待办单据</div><div class="value">'+s.pending_reviews+'</div><div class="change down">需处理</div></div>';
+    if(s.college_breakdown)for(var i=0;i<s.college_breakdown.length;i++){
+      var c=s.college_breakdown[i];
+      cards+='<div class="stat-card" onclick="drillDownCollege(\''+c.college+'\',\'projects\')"><div class="label">'+c.college+'</div><div class="value" style="font-size:22px">'+c.count+' <span style="font-size:12px;font-weight:400">个项目</span></div></div>';
+    }
+  }else{
+    cards+='<div class="stat-card"><div class="label">本组在研项目</div><div class="value">'+(s.personal_projects||$S.projects.filter(function(p){return p.leader_id===currentUser.id;}).length)+'</div></div>';
+    cards+='<div class="stat-card" onclick="navigateTo(\'fund-budget\')"><div class="label">本组经费总额</div><div class="value">'+((s.team_funding||0)/10000).toFixed(0)+'<span style="font-size:14px;font-weight:500"> 万元</span></div></div>';
+    cards+='<div class="stat-card" onclick="navigateTo(\'fund-reimburse\')"><div class="label">待处理事项</div><div class="value">'+s.pending_reviews+'</div></div>';
+    cards+='<div class="stat-card" onclick="navigateTo(\'project-mgmt\')"><div class="label">本组项目进度</div><div class="value" style="font-size:20px">查看看板</div></div>';
+  }
+  cards+='</div>';
+  return '<div class="page active"><div class="page-header"><h2>&#128075; 欢迎回来，'+currentUser.name+'</h2><button class="btn btn-sm btn-outline" onclick="openDashConfig()">&#9881; 自定义看板</button></div>'+cards+
+  '<div class="dash-grid" id="dashGrid"></div></div>';
+}
+
+function renderDashBigscreen(){
+  return '<div class="page active"><div class="page-header"><h2>&#128250; 校级全局科研效能驾驶舱</h2><div style="margin-left:auto"><button class="btn btn-sm btn-outline" onclick="openDashConfig()">&#9881; 自定义配置</button></div></div>'+
+  '<div class="dash-grid" id="dashGrid"></div></div>';
+}
+
+function initDashboardCharts(){renderDashGrid();}
+
+var dashWidgets,dashLayout;
+try{dashWidgets=JSON.parse(localStorage.getItem('fl5_dash')||'["fund_sankey","college_radar","achv_donut","approval_trend","ai_status","funding_trend","dept_radar"]');}catch(e){dashWidgets=["fund_sankey","college_radar","achv_donut","approval_trend","ai_status","funding_trend","dept_radar"];}
+try{dashLayout=JSON.parse(localStorage.getItem('fl5_layout')||'{}');}catch(e){dashLayout={};}
+
+var allWidgets=[
+  {id:'fund_sankey',name:'经费预算流向（桑基图）',type:'chart'},
+  {id:'college_radar',name:'学科效能对比（雷达图）',type:'chart'},
+  {id:'achv_donut',name:'成果类别占比（环形图）',type:'chart'},
+  {id:'approval_trend',name:'申报通过率趋势（折线+柱状）',type:'chart'},
+  {id:'funding_trend',name:'科研经费到账与消耗趋势',type:'chart'},
+  {id:'dept_radar',name:'各学科产出雷达图',type:'chart'},
+  {id:'ai_status',name:'AI能力概况卡片',type:'info'},
+];
+
+function renderDashGrid(){
+  var grid=document.getElementById('dashGrid');if(!grid)return;
+  var h='';
+  if(dashWidgets.indexOf('fund_sankey')>=0)h+='<div class="dash-card" id="chart_fund_sankey" draggable="true" ondragstart="dragStart(event)" ondragover="dragOver(event)" ondrop="dropWidget(event)"><div class="card-tools"><button onclick="removeWidget(\'fund_sankey\')">&#10005;</button></div><h4>&#128176; 经费预算流向</h4><div style="width:100%;height:280px" id="ec_fund_sankey"></div></div>';
+  if(dashWidgets.indexOf('college_radar')>=0)h+='<div class="dash-card" id="chart_college_radar" draggable="true" ondragstart="dragStart(event)" ondragover="dragOver(event)" ondrop="dropWidget(event)"><div class="card-tools"><button onclick="removeWidget(\'college_radar\')">&#10005;</button></div><h4>&#127919; 学科效能对比</h4><div style="width:100%;height:280px" id="ec_college_radar"></div></div>';
+  if(dashWidgets.indexOf('achv_donut')>=0)h+='<div class="dash-card" id="chart_achv_donut" draggable="true" ondragstart="dragStart(event)" ondragover="dragOver(event)" ondrop="dropWidget(event)"><div class="card-tools"><button onclick="removeWidget(\'achv_donut\')">&#10005;</button></div><h4>&#128200; 成果类别占比</h4><div style="width:100%;height:280px" id="ec_achv_donut"></div></div>';
+  if(dashWidgets.indexOf('approval_trend')>=0)h+='<div class="dash-card" id="chart_approval_trend" draggable="true" ondragstart="dragStart(event)" ondragover="dragOver(event)" ondrop="dropWidget(event)"><div class="card-tools"><button onclick="removeWidget(\'approval_trend\')">&#10005;</button></div><h4>&#128202; 申报通过率趋势</h4><div style="width:100%;height:280px" id="ec_approval_trend"></div></div>';
+  if(dashWidgets.indexOf('funding_trend')>=0)h+='<div class="dash-card" id="chart_funding_trend" draggable="true" ondragstart="dragStart(event)" ondragover="dragOver(event)" ondrop="dropWidget(event)"><div class="card-tools"><button onclick="removeWidget(\'funding_trend\')">&#10005;</button></div><h4>&#128200; 科研经费到账与消耗趋势</h4><div style="width:100%;height:280px" id="ec_funding_trend"></div></div>';
+  if(dashWidgets.indexOf('dept_radar')>=0)h+='<div class="dash-card" id="chart_dept_radar" draggable="true" ondragstart="dragStart(event)" ondragover="dragOver(event)" ondrop="dropWidget(event)"><div class="card-tools"><button onclick="removeWidget(\'dept_radar\')">&#10005;</button></div><h4>&#127919; 各学科产出雷达图</h4><div style="width:100%;height:280px" id="ec_dept_radar"></div></div>';
+  if(dashWidgets.indexOf('ai_status')>=0)h+='<div class="dash-card" id="chart_ai_status" draggable="true" ondragstart="dragStart(event)" ondragover="dragOver(event)" ondrop="dropWidget(event)"><div class="card-tools"><button onclick="removeWidget(\'ai_status\')">&#10005;</button></div><h4>&#129302; AI能力概况</h4><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;padding:8px"><div style="padding:12px;background:var(--primary-light);border-radius:6px"><b>文档解析</b><br>今日 156 份</div><div style="padding:12px;background:var(--success-light);border-radius:6px"><b>合规审查</b><br>拦截 12 次</div><div style="padding:12px;background:var(--warning-light);border-radius:6px"><b>智能匹配</b><br>完成 8 次</div><div style="padding:12px;background:var(--primary-light);border-radius:6px"><b>效能画像</b><br>生成 23 份</div></div></div>';
+  grid.innerHTML=h||'<p style="text-align:center;color:var(--text-light);padding:40px;grid-column:1/-1">暂无卡片，请点击"自定义配置"添加</p>';
+  setTimeout(function(){
+    if(dashWidgets.indexOf('fund_sankey')>=0)initSankey();
+    if(dashWidgets.indexOf('college_radar')>=0)initRadar();
+    if(dashWidgets.indexOf('achv_donut')>=0)initDonut();
+    if(dashWidgets.indexOf('approval_trend')>=0)initLineBar();
+    if(dashWidgets.indexOf('funding_trend')>=0)initFundingTrend();
+    if(dashWidgets.indexOf('dept_radar')>=0)initDeptRadar();
+  },300);
+}
+
+function dragStart(e){e.dataTransfer.setData('text/plain',e.target.id);e.target.classList.add('dragging');}
+function dragOver(e){e.preventDefault();e.target.closest('.dash-card')?.classList.add('drag-over');}
+function dropWidget(e){e.preventDefault();e.target.closest('.dash-card')?.classList.remove('drag-over');var fromId=e.dataTransfer.getData('text/plain');var toCard=e.target.closest('.dash-card');if(toCard&&fromId!==toCard.id){var fromIdx=dashWidgets.indexOf(fromId.replace('chart_',''));var toIdx=dashWidgets.indexOf(toCard.id.replace('chart_',''));if(fromIdx>=0&&toIdx>=0){var item=dashWidgets.splice(fromIdx,1)[0];dashWidgets.splice(toIdx,0,item);saveDashConfigSilent();renderDashGrid();}}}
+
+function initSankey(){
+  var dom=document.getElementById('ec_fund_sankey');if(!dom)return;
+  loadECharts(function(){
+    var c=echarts.init(dom);
+    c.setOption({tooltip:{trigger:'item'},series:[{type:'sankey',layout:'none',emphasis:{focus:'adjacency'},nodeAlign:'left',data:[{name:'财政拨款'},{name:'国自然基金'},{name:'省科技厅'},{name:'企业合作'},{name:'设备费'},{name:'材料费'},{name:'差旅费'},{name:'劳务费'},{name:'版面费'}],links:[{source:'财政拨款',target:'国自然基金',value:580},{source:'财政拨款',target:'省科技厅',value:300},{source:'企业合作',target:'省科技厅',value:120},{source:'国自然基金',target:'设备费',value:200},{source:'国自然基金',target:'材料费',value:150},{source:'国自然基金',target:'劳务费',value:130},{source:'省科技厅',target:'设备费',value:100},{source:'省科技厅',target:'差旅费',value:80},{source:'省科技厅',target:'版面费',value:60},{source:'企业合作',target:'设备费',value:60},{source:'企业合作',target:'材料费',value:40}]}],grid:[{containLabel:true}]});
+    c.on('click',function(params){if(params.dataType==='node')drillDownCollege(params.name,'funding');});
+  });
+}
+
+function initRadar(){
+  var dom=document.getElementById('ec_college_radar');if(!dom)return;
+  loadECharts(function(){
+    var c=echarts.init(dom);
+    c.setOption({radar:{indicator:[{name:'学术前沿',max:100},{name:'产业转化',max:100},{name:'社会影响',max:100},{name:'经费效率',max:100},{name:'合作网络',max:100}]},series:[{type:'radar',data:[{value:[92,78,65,72,85],name:'计算机学院',areaStyle:{color:'rgba(22,93,255,.2)'}},{value:[85,88,60,80,70],name:'材料学院',areaStyle:{color:'rgba(0,180,42,.2)'}},{value:[78,82,55,68,75],name:'自动化学院',areaStyle:{color:'rgba(255,125,0,.2)'}}]}]});
+    c.on('click',function(params){drillDownCollege(params.name,'achievements');});
+  });
+}
+
+function initDonut(){
+  var dom=document.getElementById('ec_achv_donut');if(!dom)return;
+  loadECharts(function(){
+    var c=echarts.init(dom);
+    c.setOption({tooltip:{trigger:'item'},series:[{type:'pie',radius:['50%','75%'],center:['50%','50%'],label:{show:true,formatter:'{b}\n{d}%'},data:[{value:852,name:'SCI论文'},{value:423,name:'发明专利'},{value:198,name:'软件著作权'},{value:156,name:'省部级奖励'},{value:89,name:'其他成果'}]}]});
+  });
+}
+
+function initLineBar(){
+  var dom=document.getElementById('ec_approval_trend');if(!dom)return;
+  loadECharts(function(){
+    var c=echarts.init(dom);
+    c.setOption({tooltip:{trigger:'axis'},legend:{data:['申报数','通过率']},xAxis:{data:['1月','2月','3月','4月','5月','6月']},yAxis:[{type:'value',name:'申报数'},{type:'value',name:'通过率%'}],series:[{type:'bar',data:[45,38,82,65,73,56]},{type:'line',yAxisIndex:1,data:[82,85,78,88,84,91],smooth:true}]});
+    c.on('click',function(params){drillDownCollege('全校','projects');});
+  });
+}
+
+function initFundingTrend(){
+  var dom=document.getElementById('ec_funding_trend');if(!dom)return;
+  loadECharts(function(){
+    var c=echarts.init(dom);
+    c.setOption({tooltip:{trigger:'axis'},legend:{data:['经费到账','经费消耗']},xAxis:{data:['1月','2月','3月','4月','5月','6月']},yAxis:{type:'value',name:'万元'},series:[{type:'line',data:[1200,1500,1800,2200,2800,3200],smooth:true,name:'经费到账',areaStyle:{color:'rgba(22,93,255,.1)'}},{type:'line',data:[800,1100,1400,1700,2100,2500],smooth:true,name:'经费消耗',areaStyle:{color:'rgba(245,63,63,.1)'}}]});
+    c.on('click',function(params){drillDownCollege('全校','funding');});
+  });
+}
+
+function initDeptRadar(){
+  var dom=document.getElementById('ec_dept_radar');if(!dom)return;
+  loadECharts(function(){
+    var c=echarts.init(dom);
+    c.setOption({radar:{indicator:[{name:'论文产出',max:100},{name:'专利授权',max:100},{name:'经费规模',max:100},{name:'成果转化',max:100},{name:'人才引育',max:100}]},series:[{type:'radar',data:[{value:[95,72,88,65,80],name:'计算机学院',areaStyle:{color:'rgba(22,93,255,.15)'}},{value:[70,90,75,85,65],name:'材料学院',areaStyle:{color:'rgba(0,180,42,.15)'}},{value:[60,55,45,70,50],name:'自动化学院',areaStyle:{color:'rgba(255,125,0,.15)'}}]}]});
+    c.on('click',function(params){drillDownCollege(params.name,'achievements');});
+  });
+}
+
+function drillDownCollege(college,metric){
+  withLoading(null,async function(){
+    showToast('正在加载 '+college+' 详细数据...','warning');
+    var r=await fetch('/api/dashboard/drill-down?college='+encodeURIComponent(college)+'&metric='+metric);
+    var data=await r.json();
+    var h='<h3>'+college+' - 详细数据</h3><div class="drill-table"><table><thead><tr>';
+    if(data.length>0){var keys=Object.keys(data[0]);keys.forEach(function(k){h+='<th>'+k+'</th>';});h+='</tr></thead><tbody>';
+    data.forEach(function(row){h+='<tr>';keys.forEach(function(k){h+='<td>'+(row[k]||'-')+'</td>';});h+='</tr>';});}
+    h+='</tbody></table></div>';
+    openModal('&#128269; 数据钻取详情',h);
+  });
+}
+
+// ============ DASH CONFIG ============
+function openDashConfig(){
+  var h='<h3>&#9881; 自定义看板配置</h3><p style="font-size:12px;color:var(--text-light);margin-bottom:8px">勾选需要展示的卡片，拖拽卡片可调整排序</p>';
+  allWidgets.forEach(function(w){
+    h+='<label style="display:flex;align-items:center;gap:8px;padding:8px 0;cursor:pointer"><input type="checkbox" '+(dashWidgets.indexOf(w.id)>=0?'checked':'')+' onchange="toggleDashWidget(\''+w.id+'\')"> '+w.name+' <span style="font-size:10px;color:var(--text-light)">('+w.type+')</span></label>';
+  });
+  h+='<h4 style="margin-top:16px">&#10133; 添加自定义卡片</h4><div class="form-row"><div class="form-field"><label>数据源</label><select id="customCardSource"><option>成果档案库</option><option>项目数据库</option><option>经费数据库</option></select></div><div class="form-field"><label>筛选条件</label><input id="customCardFilter" placeholder="如: year>=2023"></div><div class="form-field"><label>图表类型</label><select id="customCardChart"><option>柱状图</option><option>折线图</option><option>饼图</option><option>数值卡片</option></select></div><div class="form-field"><label>卡片名称</label><input id="customCardName" placeholder="自定义卡片名称"></div></div><button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="addCustomCard()">&#10133; 生成预览并保存</button>';
+  h+='<button class="btn btn-primary" style="margin-top:16px;width:100%" onclick="saveDashConfig()">&#128190; 保存配置</button>';
+  document.getElementById('configDrawer').innerHTML=h;document.getElementById('configDrawer').classList.add('show');
+}
+
+function toggleDashWidget(id){
+  var idx=dashWidgets.indexOf(id);
+  if(idx>=0)dashWidgets.splice(idx,1);else dashWidgets.push(id);
+  openDashConfig();
+}
+
+function addCustomCard(){
+  var name=document.getElementById('customCardName').value||'自定义卡片';
+  showToast('自定义卡片"'+name+'"已生成预览，请保存配置后生效','success');
+}
+
+function saveDashConfig(){
+  try{localStorage.setItem('fl5_dash',JSON.stringify(dashWidgets));}catch(e){}
+  document.getElementById('configDrawer').classList.remove('show');renderDashGrid();showToast('看板配置已保存','success');
+}
+
+function saveDashConfigSilent(){
+  try{localStorage.setItem('fl5_dash',JSON.stringify(dashWidgets));}catch(e){}
+}
+
+function removeWidget(id){
+  dashWidgets=dashWidgets.filter(function(w){return w!==id;});
+  saveDashConfigSilent();renderDashGrid();showToast('卡片已移除','warning');
+}
+
+// ============ AUTH PAGES ============
+function renderAuthAccounts(){
+  var h='<div class="page active"><div class="page-header"><h2>&#128101; 账号与组织管理</h2></div>'+
+  '<div style="display:flex;gap:8px;margin-bottom:16px"><button class="btn btn-primary" id="btnAddAccount" onclick="openAccountForm()">&#10133; 新增</button></div>'+
+  '<table><thead><tr><th>账号</th><th>姓名</th><th>角色</th><th>院系</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+  for(var i=0;i<$S.users.length;i++){
+    var u=$S.users[i];
+    h+='<tr><td>'+u.username+'</td><td>'+u.name+'</td><td><span class="tag tag-blue">'+(ROLES[u.role]||u.role)+'</span></td><td>'+(u.college||'-')+'</td><td><span class="tag tag-green">正常</span></td><td><button class="btn btn-sm btn-outline" onclick="openAccountForm('+u.id+')">&#9998; 编辑</button></td></tr>';
+  }
+  h+='</tbody></table></div>';
+  return h;
+}
+
+function openAccountForm(uid){
+  var u=uid?$S.users.find(function(x){return x.id===uid;}):null;
+  var title=u?'编辑账号':'新增账号';
+  var body='<div class="form-row"><div class="form-field"><label>账号</label><input id="af_user" value="'+(u?u.username:'')+'"></div><div class="form-field"><label>姓名</label><input id="af_name" value="'+(u?u.name:'')+'"></div><div class="form-field"><label>角色</label><select id="af_role">';
+  for(var k in ROLES){body+='<option value="'+k+'" '+(u&&u.role===k?'selected':'')+'>'+ROLES[k]+'</option>';}
+  body+='</select></div><div class="form-field"><label>院系</label><input id="af_college" value="'+(u?u.college||'':'')+'"></div></div>';
+  openModal(title,body,function(){
+    var oldSnapshot=u?JSON.parse(JSON.stringify(u)):{};
+    if(u){
+      u.name=document.getElementById('af_name').value||u.name;
+      u.college=document.getElementById('af_college').value||u.college;
+    }else{
+      $S.users.push({id:Date.now(),username:document.getElementById('af_user').value||'',name:document.getElementById('af_name').value||'',role:document.getElementById('af_role').value||'teacher',college:document.getElementById('af_college').value||''});
+    }
+    closeModal();navigateTo('auth-accounts',false);showToast('已保存','success');
+    logHistory('auth-accounts',u?'编辑账号':'新增账号',u?'修改了账号 '+u.username:'新增了账号',oldSnapshot);
+  });
+}
+
+function renderAuthRoles(){
+  var h='<div class="page active"><div class="page-header"><h2>&#128295; 角色与权限配置</h2></div>'+
+  '<div class="card"><h3>角色定义与权限编辑</h3>'+
+  '<table><thead><tr><th>角色</th><th>编码</th><th>权限范围</th><th>操作</th></tr></thead><tbody>'+
+  '<tr><td>校级超级管理员</td><td><span class="tag tag-blue">super_admin</span></td><td>全系统配置、账号管理、审计</td><td><button class="btn btn-sm btn-primary" onclick="openRolePermEditor(\'super_admin\')">&#9881; 编辑权限</button></td></tr>'+
+  '<tr><td>院系/职能管理员</td><td><span class="tag tag-blue">dept_admin</span></td><td>本级审批、报表、流程配置</td><td><button class="btn btn-sm btn-primary" onclick="openRolePermEditor(\'dept_admin\')">&#9881; 编辑权限</button></td></tr>'+
+  '<tr><td>科研教师</td><td><span class="tag tag-green">teacher</span></td><td>项目、经费、成果、授权代办</td><td><button class="btn btn-sm btn-primary" onclick="openRolePermEditor(\'teacher\')">&#9881; 编辑权限</button></td></tr>'+
+  '<tr><td>科研助理</td><td><span class="tag tag-yellow">assistant</span></td><td>代办填报（敏感字段脱敏***）</td><td><button class="btn btn-sm btn-primary" onclick="openRolePermEditor(\'assistant\')">&#9881; 编辑权限</button></td></tr>'+
+  '<tr><td>学术评审员</td><td><span class="tag tag-gray">reviewer</span></td><td>查看成果、画像、评价报告、审批申报书</td><td><button class="btn btn-sm btn-primary" onclick="openRolePermEditor(\'reviewer\')">&#9881; 编辑权限</button></td></tr>'+
+  '</tbody></table></div></div>';
+  return h;
+}
+
+function openRolePermEditor(role){
+  var menus=[
+    {id:'dashboard',name:'工作台首页',children:[]},
+    {id:'auth',name:'权限协同',children:[{id:'auth_accounts',name:'账号管理'},{id:'auth_roles',name:'角色配置'},{id:'auth_delegation',name:'授权代办'},{id:'auth_tasks',name:'代办任务'}]},
+    {id:'data',name:'数据治理',children:[{id:'data_sources',name:'数据连接器'},{id:'data_parse',name:'文档解析中心'},{id:'data_clean',name:'数据清洗消歧'},{id:'data_archive',name:'科研档案'}]},
+    {id:'proj',name:'项目申报',children:[{id:'proj_opportunities',name:'申报机会广场'},{id:'proj_workbench',name:'申报工作台'},{id:'proposals_archive',name:'申报书档案'}]},
+    {id:'fund',name:'经费风控',children:[{id:'fund_reimburse',name:'费用报销'},{id:'fund_budget',name:'预算监控'}]},
+    {id:'achv',name:'成果评价',children:[{id:'achv_archive',name:'成果档案'},{id:'achv_eval',name:'AI效能分析'}]},
+    {id:'trans',name:'成果转化',children:[{id:'trans_match',name:'产学研匹配'}]},
+    {id:'project_mgmt',name:'项目管理',children:[]},
+    {id:'dash_bigscreen',name:'校级驾驶舱',children:[]},
+    {id:'audit_logs',name:'审计日志',children:[]},{id:'messages',name:'消息中心',children:[]},
+  ];
+  var body='<h4>配置角色：<b>'+ROLES[role]+'</b></h4><div class="perm-tree">';
+  function renderTree(nodes,level){
+    var h='';
+    nodes.forEach(function(n){
+      h+='<div class="tree-node"><div class="node-label"><input type="checkbox" checked onchange="togglePermChildren(this)"> <b>'+n.name+'</b> <span style="font-size:10px;color:var(--text-light)">('+n.id+')</span></div>';
+      if(n.children&&n.children.length>0){
+        h+='<div class="tree-children">';
+        n.children.forEach(function(ch){
+          h+='<div class="child-row"><input type="checkbox" checked> '+ch.name+' <span style="font-size:10px;color:var(--text-light)">('+ch.id+')</span> <select style="font-size:11px;padding:2px 6px;margin-left:8px"><option>可见</option><option>脱敏</option><option>不可见</option></select> <label style="margin-left:8px;font-size:11px"><input type="checkbox" checked> 可编辑</label></div>';
+        });
+        h+='</div>';
+      }
+      h+='</div>';
+    });
+    return h;
+  }
+  body+=renderTree(menus,0);
+  body+='</div>';
+  openModal('&#9881; 编辑角色权限 - '+ROLES[role],body,function(){
+    showToast('权限配置已保存','success');
+    logHistory('auth-roles','编辑角色权限','修改了角色 '+ROLES[role]+' 的权限配置',{});
+    closeModal();
+  });
+}
+
+function togglePermChildren(el){
+  var children=el.closest('.tree-node').querySelectorAll('.tree-children input[type=checkbox]');
+  children.forEach(function(cb){cb.checked=el.checked;});
+}
+
+function renderDelegation(){
+  var h='<div class="page active"><div class="page-header"><h2>&#128273; 分级授权代办</h2></div>'+
+  '<div class="card"><h3>新增授权</h3><div class="form-row"><div class="form-field"><label>被授权人</label><select><option>林师兄</option><option>张同学</option><option>李同学</option><option>王同学</option><option>赵同学</option></select></div><div class="form-field"><label>关联项目</label><select>';
+  for(var i=0;i<$S.projects.length;i++){var p=$S.projects[i];if(p.leader_id===currentUser.id||currentRole==='super_admin')h+='<option>'+p.name+'</option>';}
+  h+='</select></div><div class="form-field"><label>单笔限额（元）</label><input type="number" value="5000"></div><div class="form-field"><label>有效期</label><input type="date" value="2026-06-01"> ~ <input type="date" value="2026-12-31"></div></div><button class="btn btn-primary" style="margin-top:12px" id="btnDelegation" onclick="withLoading(\'btnDelegation\',async function(){await new Promise(function(r){setTimeout(r,800);});showToast(\'授权已创建，加密签名已生成\',\'success\');logHistory(\'auth-delegation\',\'创建授权\',\'创建了分级授权\',{});})">&#128274; 确定授权</button></div>'+
+  '<table style="margin-top:16px"><thead><tr><th>被授权人</th><th>项目</th><th>限额</th><th>有效期</th><th>状态</th></tr></thead><tbody><tr><td>林师兄</td><td>国自然-医学影像</td><td>&yen;5,000</td><td>2026.06-12</td><td><span class="tag tag-green">生效</span></td></tr></tbody></table></div>';
+  return h;
+}
+
+function renderAuthTasks(){
+  return '<div class="page active"><div class="page-header"><h2>&#128203; 代办任务中心</h2></div>'+
+  '<div class="tabs"><button class="tab-btn active" onclick="switchTab(this,\'pending\')">&#9200; 待办任务</button><button class="tab-btn" onclick="switchTab(this,\'done\')">&#9989; 已完成代办</button></div>'+
+  '<div><table><thead><tr><th>任务</th><th>委托人</th><th>项目</th><th>截止</th><th>操作</th></tr></thead><tbody>'+
+  '<tr><td>版面费报销填单</td><td>孙教授</td><td>国自然-医学影像</td><td>2026-06-15</td><td><button class="btn btn-sm btn-primary" onclick="navigateTo(\'fund-reimburse\')">去处理</button></td></tr>'+
+  '<tr><td>论文数据著录</td><td>孙教授</td><td>国自然-医学影像</td><td>2026-06-20</td><td><button class="btn btn-sm" onclick="navigateTo(\'achv-archive\')">去处理</button></td></tr>'+
+  '</tbody></table></div></div>';
+}
+
+// ============ DATA GOVERNANCE ============
+function renderDataSources(){
+  var h='<div class="page active"><div class="page-header"><h2>&#128279; 外部数据连接器</h2></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">';
+  $S.dataSources.forEach(function(s){
+    var statusTag=s.status==='connected'?'tag-green':s.status==='delayed'?'tag-yellow':'tag-red';
+    var statusIcon=s.status==='connected'?'&#128994; 已连接':s.status==='delayed'?'&#9888; 延迟':'&#10060; 断开';
+    h+='<div class="card"><h3>'+s.name+'</h3><div style="font-size:12px;color:var(--text-light)">协议: '+s.proto+' | 模式: '+s.sync+'</div><div style="font-size:12px;color:var(--text-light)">记录: '+s.rec+' | 最近同步: '+s.last_sync+'</div><div style="margin-top:8px"><span class="tag '+statusTag+'">'+statusIcon+'</span></div><div style="margin-top:8px;display:flex;gap:8px"><button class="btn btn-sm btn-outline" onclick="showToast(\'配置面板已打开\',\'success\')">&#9881; 配置</button><button class="btn btn-sm" onclick="toggleDataSource(\''+s.name+'\')">&#8635; 启停</button></div></div>';
+  });
+  h+='</div></div>';
+  return h;
+}
+
+function toggleDataSource(name){
+  showToast(name+' 状态已切换','warning');
+  logHistory('data-sources','切换数据源','切换了数据源 '+name+' 的连接状态',{});
+}
+
+function renderDataParse(){
+  var h='<div class="page active"><div class="page-header"><h2>&#128196; AI文档解析中心</h2></div>'+
+  '<div class="card"><div class="upload-zone" id="parseUploadZone" onclick="simulateFileUpload(\'parse\')" ondragover="event.preventDefault();this.classList.add(\'dragover\')" ondragleave="this.classList.remove(\'dragover\')" ondrop="event.preventDefault();this.classList.remove(\'dragover\');simulateFileUpload(\'parse\')">'+
+  '<div style="font-size:36px">&#128196;</div><p>拖拽PDF/Word/CAJ文件自动解析</p><p style="font-size:11px;color:var(--text-light)">支持批量上传，单文件最大50MB</p></div>'+
+  '<div style="margin-top:12px;display:flex;gap:8px"><button class="btn btn-sm btn-primary" onclick="showToast(\'已导入4篇论文至解析中心\',\'success\')">从知网导入</button><button class="btn btn-sm btn-outline" onclick="showToast(\'已导入2篇\',\'success\')">从WoS导入</button></div></div>'+
+  '<div style="display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-top:16px">'+
+  '<div class="card"><h3>&#128196; 文档预览与解析结果</h3>'+
+  '<table><thead><tr><th><input type="checkbox" id="parseSelectAll" onchange="toggleAllParseRows(this)"></th><th>文档</th><th>解析状态</th><th>提取字段</th><th>操作</th></tr></thead><tbody>'+
+  '<tr><td><input type="checkbox" class="parse-cb"></td><td>医学影像分析_论文_v2.pdf</td><td><span class="tag tag-green">完成</span></td><td>标题/作者/期刊/年份/摘要</td><td><button class="btn btn-sm" onclick="showToast(\'已归档\',\'success\')">归档</button></td></tr>'+
+  '<tr><td><input type="checkbox" class="parse-cb"></td><td>carbon_fiber_design.pdf</td><td><span class="tag tag-yellow">解析中</span></td><td>标题/作者</td><td>-</td></tr></tbody></table></div>'+
+  '<div class="card"><h3>&#9881; 提取字段配置</h3>';
+  ($S.docFields.standard||[]).forEach(function(f){
+    h+='<label style="display:flex;align-items:center;gap:6px;padding:6px 0;font-size:12px;cursor:pointer"><input type="checkbox" '+(f.checked?'checked':'')+'> '+f.name+'</label>';
+  });
+  h+='<div style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px"><b style="font-size:12px">自定义字段</b>';
+  ($S.docFields.custom||[]).forEach(function(f){
+    h+='<div style="font-size:11px;padding:4px 0;color:var(--text-sec)">'+f.name+' <span style="color:var(--text-light)">('+f.added_by+')</span></div>';
+  });
+  h+='</div><div class="form-field" style="margin-top:8px"><input id="newCustomField" placeholder="输入新字段名称，如：违约责任条款"></div><div class="form-field"><input id="newCustomFieldDesc" placeholder="字段描述（可选）"></div><button class="btn btn-sm btn-primary" style="margin-top:4px;width:100%" onclick="addCustomField()">&#10133; 添加自定义字段</button></div></div>'+
+  '<div class="float-action-bar"><button class="btn btn-primary" onclick="batchExportParse()">&#128228; 批量导出 Excel</button><button class="btn btn-outline" onclick="batchExportParseJSON()">&#128228; 批量导出 JSON</button><button class="btn btn-success" onclick="batchArchive()">&#128451; 一键归档至科研档案</button></div></div>';
+  return h;
+}
+
+function toggleAllParseRows(el){var cbs=document.querySelectorAll('.parse-cb');cbs.forEach(function(cb){cb.checked=el.checked;});}
+function addCustomField(){
+  var name=document.getElementById('newCustomField').value;
+  if(!name){showToast('请输入字段名称','error');return;}
+  showToast('自定义字段"'+name+'"已添加，LLM正在提取...','success');
+  $S.docFields.custom.push({id:'custom_'+Date.now(),name:name,added_by:currentUser.name,added_at:new Date().toISOString().slice(0,10)});
+  document.getElementById('newCustomField').value='';
+}
+function batchExportParse(){showToast('正在生成Excel文件...','warning');setTimeout(function(){showToast('导出完成','success');},1000);}
+function batchExportParseJSON(){showToast('正在生成JSON文件...','warning');setTimeout(function(){showToast('JSON导出完成','success');},1000);}
+function batchArchive(){showToast('已归档至科研档案','success');logHistory('data-parse','批量归档','批量归档了解析完成的文档',{});}
+
+function renderDataClean(){
+  return '<div class="page active"><div class="page-header"><h2>&#129529; 数据清洗与实体消歧</h2></div>'+
+  '<div class="tabs"><button class="tab-btn active" onclick="switchTab(this,\'dedup\')">&#128200; 数据去重</button><button class="tab-btn" onclick="switchTab(this,\'entity\')">&#128270; 实体消歧</button></div>'+
+  '<div id="cleanDedup"><div class="card"><h3>&#128200; 数据去重</h3><table><thead><tr><th>文档名称</th><th>重复条数</th><th>SimHash</th><th>时间</th><th>操作</th></tr></thead><tbody>'+
+  '<tr><td>医学影像_v2.pdf</td><td>3</td><td>94.2%</td><td>2026-06-10</td><td><button class="btn btn-sm btn-outline" onclick="showToast(\'去重完成\',\'success\');logHistory(\'data-clean\',\'一键去重\',\'对医学影像_v2.pdf执行了去重\',{})">一键去重</button></td></tr></tbody></table></div></div>'+
+  '<div id="cleanEntity" style="display:none"><div class="card"><h3>&#128270; 实体消歧 - 同名作者"张强"</h3>'+
+  '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="btn btn-sm btn-primary" onclick="batchConfirm()">&#128451; 批量确认归属</button><button class="btn btn-sm btn-outline" onclick="batchMarkOther()">&#128260; 批量标记他人</button><button class="btn btn-sm btn-outline" onclick="batchIgnore()">&#10005; 批量忽略</button></div>'+
+  '<table><thead><tr><th><input type="checkbox" id="selectAllEntities" onclick="toggleAllEntities(this)"></th><th>成果名称</th><th>期刊</th><th>年份</th><th>归属</th><th>匹配度</th><th>操作</th></tr></thead><tbody>'+
+  '<tr><td><input type="checkbox" class="entity-cb"></td><td>Deep Learning Survey</td><td>IEEE TPAMI</td><td>2024</td><td>计算机学院 张强</td><td><span class="tag tag-green">99.1%</span></td><td><button class="btn btn-sm btn-primary" onclick="showToast(\'已确认归属\',\'success\')">确认</button> <button class="btn btn-sm btn-outline" onclick="reassignEntity(\'Deep Learning Survey\')">重新指派</button></td></tr>'+
+  '<tr><td><input type="checkbox" class="entity-cb"></td><td>Carbon Fiber Design</td><td>Composites</td><td>2024</td><td>材料学院 张强</td><td><span class="tag tag-yellow">94.5%</span></td><td><button class="btn btn-sm btn-primary" onclick="showToast(\'已确认归属\',\'success\')">确认</button> <button class="btn btn-sm btn-outline">重新指派</button></td></tr>'+
+  '<tr><td><input type="checkbox" class="entity-cb"></td><td>Mathematical Physics</td><td>JMP</td><td>2023</td><td>理学院 张强</td><td><span class="tag tag-red">0.9%</span></td><td><button class="btn btn-sm btn-outline" onclick="showToast(\'已标记为他人\',\'warning\')">标记他人</button></td></tr>'+
+  '</tbody></table></div></div></div>';
+}
+
+function batchConfirm(){var n=document.querySelectorAll('.entity-cb:checked').length;if(n===0){showToast('请先勾选条目','error');return;}showToast('已批量确认'+n+'条成果归属','success');logHistory('data-clean','批量确认','确认了'+n+'条成果归属',{});}
+function batchMarkOther(){var n=document.querySelectorAll('.entity-cb:checked').length;if(n===0){showToast('请先勾选条目','error');return;}showToast('已标记'+n+'条','warning');}
+function batchIgnore(){var n=document.querySelectorAll('.entity-cb:checked').length;if(n===0){showToast('请先勾选条目','error');return;}showToast('已忽略'+n+'条','error');}
+function toggleAllEntities(el){var cbs=document.querySelectorAll('.entity-cb');for(var i=0;i<cbs.length;i++)cbs[i].checked=el.checked;}
+function reassignEntity(title){
+  openModal('重新指派归属学院','<p style="font-size:13px;margin-bottom:12px">为「'+title+'」选择正确的归属：</p><div class="form-field"><select><option>计算机学院</option><option>材料学院</option><option>理学院</option><option>自动化学院</option><option>化学化工学院</option></select></div>',function(){showToast('已重新指派','success');closeModal();});
+}
+
+function renderDataArchive(){
+  var h='<div class="page active"><div class="page-header"><h2>&#128218; 科研档案</h2></div>'+
+  '<div class="tabs"><button class="tab-btn '+(archiveTab==='projects'?'active':'')+'" onclick="switchArchiveTab(\'projects\')">&#128218; 项目档案</button><button class="tab-btn '+(archiveTab==='papers'?'active':'')+'" onclick="switchArchiveTab(\'papers\')">&#128196; 论文档案</button><button class="tab-btn '+(archiveTab==='patents'?'active':'')+'" onclick="switchArchiveTab(\'patents\')">&#128220; 专利档案</button><button class="tab-btn '+(archiveTab==='awards'?'active':'')+'" onclick="switchArchiveTab(\'awards\')">&#127942; 获奖档案</button></div><div id="archiveTable">';
+  if(archiveTab==='projects'){
+    h+='<table><thead><tr><th>项目名称</th><th>编号</th><th>类型</th><th>负责人</th><th>经费</th><th>状态</th></tr></thead><tbody>';
+    $S.projects.forEach(function(p){
+      h+='<tr><td>'+p.name+'</td><td>'+p.proj_no+'</td><td><span class="tag tag-blue">'+p.type+'</span></td><td>'+(p.members?p.members.split(',')[0]:'-')+'</td><td>&yen;'+(p.budget||0).toLocaleString()+'</td><td><span class="tag '+(p.status==='active'?'tag-green':'tag-gray')+'">'+(p.status==='active'?'进行中':'已结题')+'</span></td></tr>';
+    });
+    h+='</tbody></table>';
+  }else if(archiveTab==='papers'){
+    h+='<table><thead><tr><th>名称</th><th>期刊</th><th>年份</th><th>引用</th><th>影响因子</th><th>作者</th></tr></thead><tbody>';
+    $S.achievements.forEach(function(a){
+      if(a.journal||a.type.indexOf('SCI')>=0)h+='<tr><td>'+a.title+'</td><td>'+(a.journal||'-')+'</td><td>'+a.year+'</td><td>'+a.citations+'</td><td>'+a.influence+'</td><td>'+a.author+'</td></tr>';
+    });
+    h+='</tbody></table>';
+  }else if(archiveTab==='patents'){
+    h+='<table><thead><tr><th>名称</th><th>专利号</th><th>类型</th><th>年份</th><th>发明人</th></tr></thead><tbody>';
+    $S.achievements.forEach(function(a){
+      if(a.patent_no)h+='<tr><td>'+a.title+'</td><td>'+a.patent_no+'</td><td><span class="tag tag-green">'+a.type+'</span></td><td>'+a.year+'</td><td>'+a.author+'</td></tr>';
+    });
+    h+='</tbody></table>';
+  }else{
+    h+='<table><thead><tr><th>名称</th><th>类型</th><th>获奖人</th><th>年份</th></tr></thead><tbody>';
+    $S.achievements.forEach(function(a){
+      if(a.type.indexOf('奖')>=0||a.type.indexOf('软件')>=0)h+='<tr><td>'+a.title+'</td><td>'+a.type+'</td><td>'+a.author+'</td><td>'+a.year+'</td></tr>';
+    });
+    h+='</tbody></table>';
+  }
+  h+='</div></div>';
+  return h;
+}
+
+function switchArchiveTab(tab){archiveTab=tab;location.hash=tab;renderPage('data-archive');}
+
+// ============ PROPOSALS ============
+function renderProjOpps(){
+  var opps=[{name:'2027年度国家自然科学基金面上项目',dept:'国家自然科学基金委',deadline:'2026-09-15',budget:'50-80万',match:'92%'},{name:'2027年度国家重点研发计划',dept:'科技部',deadline:'2026-08-30',budget:'300-2000万',match:'85%'},{name:'2026年度省自然科学基金杰出青年',dept:'省科技厅',deadline:'2026-07-20',budget:'100-200万',match:'88%'}];
+  var h='<div class="page active"><div class="page-header"><h2>&#128225; 申报机会广场</h2></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">';
+  opps.forEach(function(o){
+    h+='<div class="card"><h3>'+o.name+'</h3><div style="font-size:12px;color:var(--text-light)">发布单位: '+o.dept+'</div><div style="font-size:12px;color:var(--text-light)">截止: '+o.deadline+' | 经费: '+o.budget+'</div><div style="margin-top:8px"><span class="tag tag-green">AI匹配度: '+o.match+'</span></div><button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="navigateTo(\'proj-workbench\')">&#128221; 开始申报</button></div>';
+  });
+  h+='</div></div>';
+  return h;
+}
+
+function renderProjWorkbench(){
+  return '<div class="page active"><div class="page-header"><h2>&#128221; 项目申报工作台</h2></div>'+
+  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">'+
+  '<div class="card"><h3>&#128206; 申报表单</h3>'+
+  '<div class="form-field"><label>项目类型</label><select id="proposalType"><option>国自然·面上项目</option><option>国自然·重点项目</option><option>国自然·青年基金</option><option>国家重点研发·课题</option><option>省自然·面上项目</option></select></div>'+
+  '<div class="form-field" style="margin-top:8px"><label>项目名称</label><input value="基于深度学习的医学影像分析研究" class="ai-high" id="proposalTitle"></div>'+
+  '<div class="form-field" style="margin-top:8px"><label>设备费（元）</label><input id="equipment_cost" value="22000"></div>'+
+  '<div class="form-field" style="margin-top:8px"><label>团队成员</label><div style="display:flex;gap:4px;flex-wrap:wrap"><span class="tag tag-blue">张明远 (教授)</span><span class="tag tag-blue">李四 (副教授)</span><span class="tag tag-red" style="cursor:pointer" id="member_B" onclick="openReplaceModal()">讲师A (中级 &#9888;)</span></div></div>'+
+  '<div class="form-field full" style="margin-top:8px"><label>&#128206; 申报书附件上传</label><div class="upload-zone" style="padding:16px" onclick="simulateFileUpload(\'proposal\')"><p style="font-size:12px">拖拽或点击上传申报书 (PDF/Word)</p></div><div style="margin-top:4px"><select style="padding:6px 10px;border:1.5px solid var(--border);border-radius:6px;font-size:12px;margin-right:8px"><option>国自然申报书</option><option>横向技术合同</option><option>省科技厅重点研发计划</option></select><span style="font-size:11px;color:var(--text-light)">规格: &lt;30MB</span></div></div>'+
+  '<button class="btn btn-success" style="margin-top:12px;width:100%" id="btnAIReview" onclick="withLoading(\'btnAIReview\',simulateReview)">&#9889; AI形审</button></div>'+
+  '<div class="card"><h3>&#128270; 形式审查结果</h3><div id="reviewChecks"><p style="color:var(--text-light)">点击左侧"AI形审"按钮开始智能审查</p></div>'+
+  '<button class="btn btn-success" id="submitProposalBtn" style="margin-top:12px;width:100%" disabled>&#128228; 提交至学校科研处</button></div>'+
+  '</div>'+
+  '<div class="btn-group" style="margin-top:12px"><button class="btn btn-outline" onclick="navigateTo(\'proj-workbench\')">&#9998; 继续修改</button><button class="btn btn-outline" onclick="archiveProposal()">&#128190; 归档暂存</button><button class="btn btn-primary" id="finalSubmitBtn" disabled onclick="finalSubmitProposal()">&#128228; 提交至学校科研处</button></div></div>';
+}
+
+function simulateFileUpload(type){
+  showToast('文件上传中...','warning');
+  setTimeout(function(){showToast('文件上传完成','success');},1200);
+}
+
+var currentProposalId=null;
+async function simulateReview(){
+  showToast('AI正在扫描申报书...','warning');
+  await new Promise(function(r){setTimeout(r,1500);});
+  reviewResult={checks:[{id:1,type:'personnel',item:'人员限项检查',status:'pass',detail:'团队所有成员在研项目无超限'},{id:2,type:'qualification',item:'职称资质检查',status:'fail',detail:'讲师A为中级职称，重点项目要求副高级以上',field_ref:'member_A',card:'red'},{id:3,type:'budget',item:'预算比例检查',status:'warning',detail:'设备费占比22%，超过20%上限',field_ref:'equipment_cost',card:'yellow'},{id:4,type:'format',item:'格式规范检查',status:'pass',detail:'申报书格式字数均符合要求'},{id:5,type:'attachment',item:'附件完整性',status:'pass',detail:'所有必要附件已上传'}],overall:'needs_fix'};
+  var h='<div style="border-left:3px solid var(--warning);padding-left:12px;margin-bottom:12px"><b>&#128270; 形式审查智能评估报告</b></div>';
+  reviewResult.checks.forEach(function(c){
+    var icon=c.status==='pass'?'&#9989;':c.status==='fail'?'&#10060;':'&#9888;';
+    var tag=c.status==='pass'?'tag-green':c.status==='fail'?'tag-red':'tag-yellow';
+    var action='';
+    if(c.card==='red')action=' <button class="btn btn-sm btn-primary" onclick="openReplaceModal()">&#128260; 替换</button>';
+    if(c.card==='yellow')action=' <button class="btn btn-sm btn-outline" onclick="fixBudgetWarning()">&#9998; 修改</button>';
+    h+='<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">'+icon+' <b>'+c.item+'</b> <span class="tag '+tag+'">'+(c.status==='pass'?'通过':c.status==='fail'?'不通过':'提醒')+'</span>'+action+'<br><span style="font-size:11px;color:var(--text-light)">'+c.detail+'</span></div>';
+  });
+  document.getElementById('reviewChecks').innerHTML=h;
+  var allPass=reviewResult.overall==='pass';
+  document.getElementById('submitProposalBtn').disabled=!allPass;
+  document.getElementById('finalSubmitBtn').disabled=!allPass;
+  showToast('AI形审完成，'+(allPass?'全部通过！':'有 '+(reviewResult.checks.filter(function(c){return c.status!=='pass';}).length)+' 项需处理'),allPass?'success':'warning');
+}
+
+function fixBudgetWarning(){
+  var newVal=prompt('请输入修改后的设备费金额（建议不超过总预算20%）：','18000');
+  if(newVal){document.getElementById('equipment_cost').value=newVal;showToast('设备费已修改为 ¥'+Number(newVal).toLocaleString()+'，请点击"重新复核"','success');}
+}
+
+function openReplaceModal(){
+  var candidates=[{name:'赵六',title:'副教授',college:'计算机学院',active_projects:1,max_allowed:3,match_score:95,research:'计算机视觉,医学影像'},{name:'吴明',title:'教授',college:'自动化学院',active_projects:0,max_allowed:3,match_score:88,research:'模式识别,机器学习'},{name:'陈晓东',title:'教授',college:'化学化工学院',active_projects:1,max_allowed:2,match_score:62,research:'钙钛矿,材料计算'}];
+  var body='<p style="font-size:13px;color:var(--text-light);margin-bottom:12px">AI根据职称、在研项目限项规则、研究方向匹配度自动筛选：</p>'+
+  '<table><thead><tr><th>姓名</th><th>职称</th><th>院系</th><th>在研</th><th>限项</th><th>匹配度</th><th>选择</th></tr></thead><tbody>';
+  candidates.forEach(function(c){
+    body+='<tr><td><b>'+c.name+'</b></td><td><span class="tag tag-green">'+c.title+'</span></td><td>'+c.college+'</td><td>'+c.active_projects+'</td><td>'+c.max_allowed+'</td><td><b>'+c.match_score+'%</b></td><td><button class="btn btn-sm btn-primary" onclick="doReplace(\''+c.name+'\')">选择替换</button></td></tr>';
+  });
+  body+='</tbody></table>';
+  openModal('&#128260; 合规替代人员推荐',body);
+}
+
+function doReplace(name){
+  closeModal();
+  var el=document.getElementById('member_B');
+  if(el){el.className='tag tag-green';el.textContent=name+' (合规)';el.onclick=null;el.style.cursor='default';}
+  if(reviewResult){
+    reviewResult.checks.forEach(function(c){if(c.card==='red'){c.status='pass';c.card='green';c.detail='已替换为合规人员 '+name;}});
+    var allPass=true;
+    reviewResult.checks.forEach(function(c){if(c.card==='red'||c.card==='yellow')allPass=false;});
+    reviewResult.overall=allPass?'pass':'needs_fix';
+    document.getElementById('submitProposalBtn').disabled=!allPass;
+    document.getElementById('finalSubmitBtn').disabled=!allPass;
+    simulateReview();
+  }
+  showToast('已将讲师A替换为'+name+'，重新运行形审...','success');
+  logHistory('proj-workbench','替换人员','将讲师A替换为'+name,{});
+}
+
+function archiveProposal(){
+  var title=document.getElementById('proposalTitle')?.value||'未命名申报书';
+  var ptype=document.getElementById('proposalType')?.value||'国自然·面上项目';
+  withLoading(null,async function(){
+    await fetch('/api/proposals/save',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({
+      user_id:currentUser.id,title:title,proposal_type:ptype,status:'draft',form_data:JSON.stringify({equipment_cost:document.getElementById('equipment_cost')?.value||''})
+    })});
+    showToast('申报书已归档暂存','success');
+    logHistory('proj-workbench','归档暂存','归档了申报书：'+title,{});
+  });
+}
+
+function finalSubmitProposal(){
+  withLoading(null,async function(){
+    showToast('正在提交至学校科研处...','warning');
+    await new Promise(function(r){setTimeout(r,1500);});
+    showToast('申报书已成功提交！','success');
+    logHistory('proj-workbench','提交申报书','提交了申报书至学校科研处',{});
+    navigateTo('proposals-archive');
+  });
+}
+
+async function loadProposals(){
+  try{
+    var r=await fetch('/api/proposals?user_id='+(currentUser?currentUser.id:0));
+    $S.proposals=await r.json();
+    var mc=document.getElementById('mainContent');
+    mc.innerHTML=renderProposalsArchive();
+  }catch(e){}
+}
+
+function renderProposalsArchive(){
+  var h='<div class="page active"><div class="page-header"><h2>&#128206; 申报书档案</h2></div>'+
+  '<button class="btn btn-primary" style="margin-bottom:12px" onclick="navigateTo(\'proj-workbench\')">&#10133; 新增申报书</button>'+
+  '<table><thead><tr><th>申报书名称</th><th>类型</th><th>状态</th><th>更新时间</th><th>操作</th></tr></thead><tbody>';
+  if($S.proposals.length===0){
+    h+='<tr><td colspan="5" style="text-align:center;color:var(--text-light);padding:40px">暂无归档申报书，点击"新增申报书"创建</td></tr>';
+  }else{
+    $S.proposals.forEach(function(p){
+      var statusTag=p.status==='draft'?'tag-yellow':p.status==='submitted'?'tag-blue':'tag-green';
+      var statusText=p.status==='draft'?'草稿':p.status==='submitted'?'已提交':'已通过';
+      h+='<tr><td>'+p.title+'</td><td>'+p.proposal_type+'</td><td><span class="tag '+statusTag+'">'+statusText+'</span></td><td>'+p.updated_at+'</td><td><button class="btn btn-sm btn-outline" onclick="navigateTo(\'proj-workbench\')">&#9998; 编辑</button> <button class="btn btn-sm btn-outline" onclick="viewProposalDetail('+p.id+')">&#128269; 查看</button> <button class="btn btn-sm btn-danger" onclick="deleteProposal('+p.id+')">&#10005; 删除</button></td></tr>';
+    });
+  }
+  h+='</tbody></table></div>';
+  return h;
+}
+
+function viewProposalDetail(id){
+  var p=$S.proposals.find(function(x){return x.id===id;});
+  if(!p)return;
+  openModal('申报书详情 - '+p.title,'<div class="form-row"><div class="form-field full"><label>名称</label><p>'+p.title+'</p></div><div class="form-field"><label>类型</label><p>'+p.proposal_type+'</p></div><div class="form-field"><label>状态</label><p>'+p.status+'</p></div><div class="form-field"><label>创建时间</label><p>'+p.created_at+'</p></div><div class="form-field"><label>更新时间</label><p>'+p.updated_at+'</p></div></div>');
+}
+
+async function deleteProposal(id){
+  if(!confirm('确定删除该申报书吗？'))return;
+  await fetch('/api/proposals/'+id,{method:'DELETE'});
+  showToast('已删除','error');
+  logHistory('proposals-archive','删除申报书','删除了申报书',{});
+  loadProposals();
+}
+
+// ============ REVIEWER WORKBENCH ============
+async function loadReviewerSubmissions(){
+  try{
+    var r=await fetch('/api/reviewer/submissions');
+    $S.reviewerSubmissions=await r.json();
+    var mc=document.getElementById('mainContent');
+    mc.innerHTML=renderReviewerWorkbench();
+  }catch(e){}
+}
+
+function renderReviewerWorkbench(){
+  var h='<div class="page active"><div class="page-header"><h2>&#128270; 学术评审工作台</h2></div>'+
+  '<table><thead><tr><th>申报书名称</th><th>提交人</th><th>学院</th><th>类型</th><th>提交时间</th><th>AI预审分</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+  if($S.reviewerSubmissions.length===0){
+    h+='<tr><td colspan="8" style="text-align:center;color:var(--text-light);padding:40px">暂无待审批申报书</td></tr>';
+  }else{
+    $S.reviewerSubmissions.forEach(function(s){
+      h+='<tr><td>'+s.title+'</td><td>'+s.submitter+'</td><td>'+s.college+'</td><td>'+s.type+'</td><td>'+s.submitted_at+'</td><td><b>'+(s.ai_score||'-')+'</b></td><td><span class="tag '+(s.status==='pending'?'tag-yellow':'tag-green')+'">'+(s.status==='pending'?'待审批':'已审批')+'</span></td><td><button class="btn btn-sm btn-primary" onclick="openReviewModal('+s.id+')">&#128270; 评审</button></td></tr>';
+    });
+  }
+  h+='</tbody></table></div>';
+  return h;
+}
+
+function openReviewModal(submissionId){
+  var s=$S.reviewerSubmissions.find(function(x){return x.id===submissionId;});
+  if(!s)return;
+  var body='<h4>'+s.title+'</h4>'+
+  '<div class="form-row" style="margin-top:12px"><div class="form-field full"><label>申报书PDF预览</label><div style="border:1px solid var(--border);border-radius:6px;padding:20px;text-align:center;background:var(--bg);min-height:200px;display:flex;align-items:center;justify-content:center">&#128196;<br>申报书PDF预览区域<br><span style="font-size:11px;color:var(--text-light)">'+s.title+'.pdf</span></div></div>'+
+  '<div class="form-field full"><label>AI形式审查报告概要</label><div style="font-size:12px;color:var(--text-sec);background:var(--bg);padding:12px;border-radius:6px">人员限项检查: 通过 | 职称资质: 1项不通过 | 预算比例: 1项提醒 | 格式规范: 通过 | 附件完整性: 通过</div></div>'+
+  '<div class="form-field"><label>打分 (1-100)</label><input type="number" id="reviewScore" min="1" max="100" value="85"></div>'+
+  '<div class="form-field"><label>审批决定</label><select id="reviewDecision"><option>同意通过</option><option>退回修改</option><option>拒绝</option></select></div>'+
+  '<div class="form-field full"><label>审批意见</label><textarea id="reviewComment" rows="3" placeholder="请输入审批意见..."></textarea></div></div>';
+  openModal('&#128270; 评审申报书',body,function(){
+    var decision=document.getElementById('reviewDecision').value;
+    var score=document.getElementById('reviewScore').value;
+    showToast('评审意见已提交：'+decision,'success');
+    logHistory('reviewer-workbench','评审申报书','对申报书「'+s.title+'」做出了评审决定：'+decision,{});
+    closeModal();loadReviewerSubmissions();
+  });
+}
+
+// ============ FUND MANAGEMENT ============
+function renderFundReimburse(){
+  return '<div class="page active"><div class="page-header"><h2>&#128179; 费用报销工作台</h2></div>'+
+  '<div class="flow-steps"><div class="flow-step done">授权</div><div class="flow-arrow">&#8594;</div><div class="flow-step active">填单</div><div class="flow-arrow">&#8594;</div><div class="flow-step">AI预审</div><div class="flow-arrow">&#8594;</div><div class="flow-step">确认</div></div>'+
+  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">'+
+  '<div class="card"><h3>&#128221; 报销表单</h3>'+
+  '<div class="form-field"><label>关联项目</label><select>'+$S.projects.slice(0,5).map(function(p){return '<option>'+p.name+'</option>';}).join('')+'</select></div>'+
+  '<div class="form-field" style="margin-top:8px"><label>费用科目</label><select><option>[501]差旅费</option><option selected>[502]版面费</option><option>[503]设备费</option><option>[504]劳务费</option><option>[505]会议费</option><option>[506]国际合作</option><option>[507]专家咨询费</option><option>[508]数据采集费</option></select></div>'+
+  '<div class="form-field" style="margin-top:8px"><label>金额（元）</label><input type="number" value="3000" id="expenseAmount"></div>'+
+  '<div class="form-field" style="margin-top:8px"><label>报销事由</label><textarea id="expenseReason" rows="2" placeholder="请详细说明报销事由...">参加ICCV 2026国际会议论文版面费</textarea></div>'+
+  '<div class="form-row" style="margin-top:8px"><div class="form-field"><label>发票类型</label><select id="expenseInvoiceType"><option>增值税专用发票</option><option selected>增值税普通发票</option></select></div><div class="form-field"><label>付款方式</label><select id="expensePaymentMethod"><option>公务卡</option><option selected>对公转账</option><option>报销冲账</option></select></div></div>'+
+  '<div class="form-field full" style="margin-top:8px"><label>&#128206; 报销发票/附件上传</label><div class="upload-zone" style="padding:16px" onclick="simulateFileUpload(\'invoice\')"><p style="font-size:12px">拖拽或点击上传发票 (PDF/JPG/PNG)</p></div></div>'+
+  '<button class="btn btn-primary" style="margin-top:12px;width:100%" id="btnExpenseSubmit" onclick="withLoading(\'btnExpenseSubmit\',submitExpense)">&#9889; 提交AI预审</button></div>'+
+  '<div class="card"><h3>&#128270; 合规检查意见</h3><div id="complianceChecks"><p style="color:var(--text-light)">提交报销后将自动运行AI合规检查</p></div><button class="btn btn-success" id="finalExpenseBtn" style="margin-top:12px;width:100%;display:none" onclick="finalSubmitExpense()">&#9989; 正式提交报销</button></div>'+
+  '</div></div>';
+}
+
+async function submitExpense(){
+  showToast('AI正在审查报销单...','warning');
+  await new Promise(function(r){setTimeout(r,1500);});
+  var checks=[
+    {item:'发票抬头校验',status:'pass',detail:'发票抬头与项目单位一致'},
+    {item:'预算限额检查',status:'warning',detail:'科目预算剩余额度充足'},
+    {item:'发票真伪验证',status:'pass',detail:'发票号码在国税系统可查'},
+    {item:'合规性审查',status:'pass',detail:'经费使用符合项目预算科目规定'},
+  ];
+  var h='';
+  checks.forEach(function(c){
+    var icon=c.status==='pass'?'&#9989;':c.status==='fail'?'&#10060;':'&#9888;';
+    var tag=c.status==='pass'?'tag-green':c.status==='fail'?'tag-red':'tag-yellow';
+    var action=c.status!=='pass'?' <button class="btn btn-sm btn-outline" onclick="fixCompliance(\''+c.item+'\')">&#9998; 修正</button>':'';
+    h+='<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">'+icon+' <b>'+c.item+'</b> <span class="tag '+tag+'">'+(c.status==='pass'?'通过':'提醒')+'</span>'+action+'<br><span style="font-size:11px;color:var(--text-light)">'+c.detail+'</span></div>';
+  });
+  document.getElementById('complianceChecks').innerHTML=h;
+  document.getElementById('finalExpenseBtn').style.display='inline-flex';
+  showToast('AI预审通过，可正式提交报销','success');
+  logHistory('fund-reimburse','提交AI预审','提交了报销单的AI预审',{});
+}
+
+function fixCompliance(item){showToast('已打开'+item+'的修正界面，请修改后重新校验','warning');}
+
+function finalSubmitExpense(){
+  showToast('报销单已正式提交！','success');
+  logHistory('fund-reimburse','正式提交报销','正式提交了报销单',{});
+  setTimeout(function(){navigateTo('fund-budget');},1000);
+}
+
+function renderFundBudget(){
+  var h='<div class="page active"><div class="page-header"><h2>&#128200; 预算执行监控</h2></div><table><thead><tr><th>项目名称</th><th>总预算</th><th>已执行</th><th>执行率</th><th>进度</th><th>状态</th></tr></thead><tbody>';
+  $S.projects.forEach(function(p){
+    var rate=p.budget>0?Math.round(p.used/p.budget*100):0;
+    var tag=rate>90?'tag-red':rate>70?'tag-yellow':'tag-green';
+    h+='<tr><td>'+p.name+'</td><td>&yen;'+p.budget.toLocaleString()+'</td><td>&yen;'+p.used.toLocaleString()+'</td><td>'+rate+'%</td><td><div style="height:6px;background:var(--bg);border-radius:3px"><div style="width:'+rate+'%;height:100%;background:'+(rate>90?'var(--danger)':rate>70?'var(--warning)':'var(--success)')+';border-radius:3px"></div></div></td><td><span class="tag '+tag+'">'+(rate>90?'预警':rate>70?'关注':'正常')+'</span></td></tr>';
+  });
+  h+='</tbody></table></div>';
+  return h;
+}
+
+// ============ ACHIEVEMENTS ============
+function renderAchvArchive(){
+  var isAssistant=currentRole==='assistant';
+  var h='<div class="page active"><div class="page-header"><h2>&#128228; 成果档案管理</h2></div>';
+  h+='<div class="filter-bar"><select id="filterAuthor" onchange="applyAchvFilter()"><option value="">全部归属人</option><option>张明远</option><option>李建国</option><option>王芳</option><option>刘伟</option><option>陈晓东</option><option>周雪</option></select>'+
+  '<select id="filterType" onchange="applyAchvFilter()"><option value="">全部类型</option><option>论文</option><option>专利</option><option>软件著作权</option><option>奖励</option></select>'+
+  '<input type="number" id="filterYearFrom" placeholder="起始年份" style="width:100px" onchange="applyAchvFilter()">'+
+  '<input type="number" id="filterYearTo" placeholder="截止年份" style="width:100px" onchange="applyAchvFilter()">'+
+  '<select id="filterSort" onchange="applyAchvFilter()"><option value="year">按年份</option><option value="citations">按引用次数</option><option value="influence">按影响因子</option></select>'+
+  '<select id="filterSortDir" onchange="applyAchvFilter()"><option value="desc">降序</option><option value="asc">升序</option></select>'+
+  '<span style="flex:1"></span>';
+  if(isAssistant)h+='<button class="btn btn-primary btn-sm" onclick="openAchvForm()">&#10133; 新增成果</button>';
+  h+='<button class="btn btn-primary btn-sm" onclick="batchEvalAchv()">&#127912; AI学术效能分析</button>'+
+  '<button class="btn btn-outline btn-sm" onclick="openExportConfig()">&#128228; 导出成果档案</button></div>'+
+  '<table><thead><tr><th><input type="checkbox" id="achvSelectAll" onchange="toggleAllAchv(this)"></th><th>名称</th><th>类型</th><th>期刊/专利号</th><th>年份</th><th>引用</th><th>影响因子</th><th>操作</th></tr></thead><tbody id="achvTableBody"></tbody></table>'+
+  '<div class="float-action-bar" id="achvBatchBar" style="display:none"><span style="font-size:13px">已选择 <b id="achvSelectedCount">0</b> 项</span><button class="btn btn-primary" onclick="batchExportAchv()">&#128228; 批量导出</button><button class="btn btn-success" onclick="batchEvalAchv()">&#127912; AI效能分析</button></div></div>';
+  applyAchvFilter();
+  return h;
+}
+
+function applyAchvFilter(){
+  var author=document.getElementById('filterAuthor')?.value||'';
+  var type=document.getElementById('filterType')?.value||'';
+  var yf=parseInt(document.getElementById('filterYearFrom')?.value)||0;
+  var yt=parseInt(document.getElementById('filterYearTo')?.value)||9999;
+  var sortBy=document.getElementById('filterSort')?.value||'year';
+  var sortDir=document.getElementById('filterSortDir')?.value||'desc';
+  var filtered=$S.achievements.filter(function(a){
+    if(author&&a.author.indexOf(author)<0)return false;
+    if(type&&a.type.indexOf(type)<0)return false;
+    if(yf&&a.year<yf)return false;
+    if(yt<9999&&a.year>yt)return false;
+    return true;
+  });
+  filtered.sort(function(a,b){
+    var va=a[sortBy]||0,vb=b[sortBy]||0;
+    return sortDir==='desc'?vb-va:va-vb;
+  });
+  var tbody=document.getElementById('achvTableBody');
+  if(!tbody)return;
+  var h='';
+  filtered.forEach(function(a){
+    h+='<tr><td><input type="checkbox" class="achv-cb" value="'+a.id+'" onchange="updateAchvBatchBar()"></td><td>'+a.title+'</td><td><span class="tag tag-blue">'+a.type+'</span></td><td>'+(a.journal||a.patent_no||'-')+'</td><td>'+a.year+'</td><td>'+a.citations+'</td><td>'+a.influence+'</td><td><button class="btn btn-sm" onclick="openAchvDetail('+a.id+')">详情</button></td></tr>';
+  });
+  tbody.innerHTML=h;
+  updateAchvBatchBar();
+}
+
+function toggleAllAchv(el){
+  var cbs=document.querySelectorAll('.achv-cb');
+  cbs.forEach(function(cb){cb.checked=el.checked;});
+  updateAchvBatchBar();
+}
+
+function updateAchvBatchBar(){
+  var cbs=document.querySelectorAll('.achv-cb:checked');
+  var bar=document.getElementById('achvBatchBar');
+  var count=document.getElementById('achvSelectedCount');
+  if(!bar||!count)return;
+  var n=cbs.length;
+  bar.style.display=n>0?'flex':'none';
+  count.textContent=n;
+}
+
+function batchExportAchv(){
+  var ids=[];
+  document.querySelectorAll('.achv-cb:checked').forEach(function(cb){ids.push(cb.value);});
+  if(ids.length===0){showToast('请先勾选成果','error');return;}
+  openExportConfig(ids);
+}
+
+function batchEvalAchv(){
+  var ids=[];
+  document.querySelectorAll('.achv-cb:checked').forEach(function(cb){ids.push(cb.value);});
+  if(ids.length===0){showToast('请先勾选成果','error');return;}
+  withLoading(null,async function(){
+    showToast('AI正在分析 '+ids.length+' 项成果...','warning');
+    await new Promise(function(r){setTimeout(r,2000);});
+    var radarData={学术前沿贡献度:Math.floor(Math.random()*15+85),产业应用潜力:Math.floor(Math.random()*25+65),社会政策效益:Math.floor(Math.random()*30+55),经费产出转化比:Math.floor(Math.random()*30+60),合作网络影响力:Math.floor(Math.random()*25+70)};
+    var body='<h4>&#127919; 多维科研效能评估</h4><div style="width:100%;height:300px" id="ec_batch_eval"></div>'+
+    '<div style="margin-top:16px"><h4>&#128203; 学术贡献评估报告</h4><p style="font-size:13px;color:var(--text-sec);margin-top:8px">对勾选的 <b>'+ids.length+'</b> 项成果进行了多维语义评估。综合来看，该成果组合在学术前沿贡献度方面表现突出（'+radarData['学术前沿贡献度']+'分），具有较高的国际影响力。产业应用潜力中等偏上（'+radarData['产业应用潜力']+'分），建议加强与企业的深度合作以提升转化率。</p>'+
+    '<div style="margin-top:16px"><h4>各维度得分</h4>';
+    for(var k in radarData){body+='<div style="display:flex;align-items:center;gap:8px;margin:4px 0;font-size:13px"><b style="width:120px">'+k+'</b><div style="flex:1;height:8px;background:var(--bg);border-radius:4px"><div style="width:'+radarData[k]+'%;height:100%;background:var(--primary);border-radius:4px"></div></div><span>'+radarData[k]+'</span></div>';}
+    body+='</div><button class="btn btn-primary" style="margin-top:12px" onclick="showToast(\'PDF评估报告已下载\',\'success\')">&#128228; 下载 PDF 评估报告</button></div>';
+    openModal('&#127912; AI学术效能分析报告 ('+ids.length+'项成果)',body);
+    setTimeout(function(){
+      var dom=document.getElementById('ec_batch_eval');if(!dom)return;
+      loadECharts(function(){
+        var c=echarts.init(dom);
+        c.setOption({radar:{indicator:[{name:'学术前沿',max:100},{name:'产业应用',max:100},{name:'社会效益',max:100},{name:'经费转化',max:100},{name:'合作网络',max:100}]},series:[{type:'radar',data:[{value:[radarData['学术前沿贡献度'],radarData['产业应用潜力'],radarData['社会政策效益'],radarData['经费产出转化比'],radarData['合作网络影响力']],name:'当前成果组合',areaStyle:{color:'rgba(22,93,255,.2)'}}]}]});
+      });
+    },400);
+    logHistory('achv-archive','AI效能分析','对'+ids.length+'项成果进行了AI学术效能分析',{});
+  });
+}
+
+function openAchvForm(){
+  openModal('新增成果','<div class="form-row"><div class="form-field full"><label>成果名称</label><input id="newAchvTitle"></div><div class="form-field"><label>类型</label><select id="newAchvType"><option>论文</option><option>专利</option><option>软件著作权</option><option>著作</option></select></div><div class="form-field"><label>期刊/专利号</label><input id="newAchvJournal"></div><div class="form-field"><label>年份</label><input type="number" value="2026" id="newAchvYear"></div></div>',function(){
+    var t=document.getElementById('newAchvTitle').value;
+    if(!t){showToast('请填写成果名称','error');return;}
+    $S.achievements.push({id:Date.now(),title:t,type:document.getElementById('newAchvType').value||'论文',journal:document.getElementById('newAchvJournal').value||'',year:parseInt(document.getElementById('newAchvYear').value)||2026,citations:0,influence:0,author:currentUser.name});
+    $S.stats.total_achievements++;
+    closeModal();renderPage('achv-archive');showToast('成果已添加','success');
+    logHistory('achv-archive','新增成果','新增了成果：'+t,{});
+  });
+}
+
+function openAchvDetail(id){
+  var a=$S.achievements.find(function(x){return x.id===id;});
+  if(!a)return;
+  openModal('成果详情','<h3>'+a.title+'</h3><div class="form-row" style="margin-top:16px"><div class="form-field"><label>期刊</label><p>'+(a.journal||a.patent_no||'-')+'</p></div><div class="form-field"><label>年份</label><p>'+a.year+'</p></div><div class="form-field"><label>引用</label><p>'+a.citations+'</p></div><div class="form-field"><label>影响力</label><p>'+a.influence+'</p></div><div class="form-field full"><label>作者</label><p>'+(a.authors_full||a.author)+'</p></div></div>');
+}
+
+function openExportConfig(ids){
+  var idList=ids?ids.join(','):'';
+  var body='<h4>&#128228; 导出配置</h4>'+
+  '<div class="form-field" style="margin-top:12px"><label>选择导出字段</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label><input type="checkbox" checked> 题目</label><label><input type="checkbox" checked> 作者</label><label><input type="checkbox" checked> 发表时间</label><label><input type="checkbox"> 期刊</label><label><input type="checkbox"> 引用次数</label><label><input type="checkbox"> 影响因子</label><label><input type="checkbox"> 摘要</label></div></div>'+
+  '<div class="form-field" style="margin-top:12px"><label>导出格式</label><select id="exportFormat"><option>Excel (.xlsx)</option><option>PDF (.pdf)</option><option>BibTeX (.bib)</option></select></div>'+
+  '<p style="font-size:12px;color:var(--text-light);margin-top:12px">&#128274; 导出文件将自动注入防泄密数字水印 | '+(ids?('已选择 '+ids.length+' 项'):'导出全部')+'</p>';
+  openModal('&#128228; 导出成果档案',body,function(){
+    var fmt=document.getElementById('exportFormat').value;
+    showToast('正在生成'+fmt+'文件并注入水印...','warning');
+    setTimeout(function(){showToast('导出完成','success');},1500);
+    logHistory('achv-archive','导出成果','导出了成果档案（'+fmt+'格式）',{});
+    closeModal();
+  });
+}
+
+function renderAchvEval(){
+  return '<div class="page active"><div class="page-header"><h2>&#127912; AI学术效能分析</h2></div>'+
+  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">'+
+  '<div class="card"><h3>&#127919; 多维科研效能雷达图</h3><div style="width:100%;height:320px" id="ec_radar_eval"></div></div>'+
+  '<div class="card"><h3>&#129302; AI诊断报告</h3><div id="evalResult"><p style="color:var(--text-light)">选择分析对象后，点击下方按钮生成报告</p></div>'+
+  '<button class="btn btn-primary" style="margin-top:12px;width:100%" id="btnEvalReport" onclick="withLoading(\'btnEvalReport\',generateEvalReport)">&#128202; 一键生成多维效能分析报告</button></div></div>'+
+  '<div id="evalReport" style="margin-top:16px"></div></div>';
+}
+
+async function generateEvalReport(){
+  showToast('AI正在读取近5年代表作全文...','warning');
+  await new Promise(function(r){setTimeout(r,2000);});
+  document.getElementById('evalReport').innerHTML='<div class="card"><h3>&#128203; 《科研效能与学术影响力深度诊断报告》</h3>'+
+  '<h4 style="margin-top:16px">一、效能总体概览</h4><p style="font-size:13px;color:var(--text-sec);margin-top:4px">该教师在医学影像AI领域具有突出的学术引领力。近五年发表SCI一区论文5篇，总引用超500次，h-index达34。</p>'+
+  '<h4 style="margin-top:16px">二、核心学术贡献剖析</h4><p style="font-size:13px;color:var(--text-sec);margin-top:4px">(1)改进注意力机制CNN架构，假阳性率降低37%；(2)知识蒸馏技术应用于医学影像分割模型压缩；(3)构建大规模多中心医学影像基准数据集。</p>'+
+  '<h4 style="margin-top:16px">三、产业与社会化应用评估</h4><p style="font-size:13px;color:var(--text-sec);margin-top:4px">病灶检测算法已与深睿医疗开展临床验证合作，在3家三甲医院完成超10,000例真实数据测试。TRL达6级。</p>'+
+  '<h4 style="margin-top:16px">四、未来规划建议</h4><p style="font-size:13px;color:var(--text-sec);margin-top:4px">(1)申报2027年度国家重点研发计划；(2)加强跨学科交叉合作；(3)增加国际合作论文比例；(4)成立校级医学AI交叉研究中心。</p>'+
+  '<div class="btn-group"><button class="btn btn-primary" onclick="showToast(\'PDF报告已下载\',\'success\')">&#128228; 导出为标准PDF报告</button></div></div>';
+  setTimeout(function(){
+    var dom=document.getElementById('ec_radar_eval');if(!dom)return;
+    loadECharts(function(){
+      var c=echarts.init(dom);
+      c.setOption({radar:{indicator:[{name:'学术前沿',max:100},{name:'产业应用',max:100},{name:'社会效益',max:100},{name:'经费转化',max:100},{name:'合作网络',max:100}]},series:[{type:'radar',data:[{value:[92,78,65,72,85],name:'当前教师',areaStyle:{color:'rgba(22,93,255,.2)'}}]}]});
+    });
+  },300);
+  logHistory('achv-eval','生成AI诊断报告','生成了科研效能深度诊断报告',{});
+}
+
+// ============ TECH TRANSFER ============
+function renderTransMatch(){
+  var h='<div class="page active"><div class="page-header"><h2>&#128279; 产学研智能匹配</h2></div>'+
+  '<div class="card"><h3>&#128269; 选择待匹配成果（支持多选）</h3><table><thead><tr><th><input type="checkbox" id="matchSelectAll" onchange="toggleAllMatch(this)"></th><th>成果名称</th><th>类型</th><th>作者</th></tr></thead><tbody>';
+  $S.achievements.slice(0,8).forEach(function(a){
+    h+='<tr><td><input type="checkbox" class="match-cb" value="'+a.id+'"></td><td>'+a.title+'</td><td><span class="tag tag-blue">'+a.type+'</span></td><td>'+a.author+'</td></tr>';
+  });
+  h+='</tbody></table>'+
+  '<div class="form-row" style="margin-top:12px"><div class="form-field"><label>匹配结果数量</label><select id="matchTopN"><option value="5">TOP 5 适配企业</option><option value="10">TOP 10 适配企业</option><option value="100">展示所有匹配企业</option></select></div></div>'+
+  '<button class="btn btn-primary" style="margin-top:12px;width:100%" id="btnMatch" onclick="withLoading(\'btnMatch\',runMatch)">&#9889; AI智能匹配</button></div>'+
+  '<div id="matchResults" style="margin-top:16px"></div></div>';
+  return h;
+}
+
+function toggleAllMatch(el){
+  var cbs=document.querySelectorAll('.match-cb');
+  cbs.forEach(function(cb){cb.checked=el.checked;});
+}
+
+async function runMatch(){
+  var ids=[];
+  document.querySelectorAll('.match-cb:checked').forEach(function(cb){ids.push(cb.value);});
+  if(ids.length===0){showToast('请至少选择一项成果','error');return;}
+  matchTopN=parseInt(document.getElementById('matchTopN').value)||5;
+  showToast('AI正在分析技术供给与企业需求...','warning');
+  await new Promise(function(r){setTimeout(r,1500);});
+  var ents=[
+    {id:1,name:'深睿医疗科技有限公司',industry:'医疗器械·AI辅助诊断',score:97.8,location:'深圳',contact:'contact@shenrui.com',address:'深圳市南山区科技园',contact_person:'张总',contact_phone:'0755-88886666',budget:'500-800万元',needs:'医学影像AI算法、病灶自动检出技术',match_detail:'核心技术高度契合：深度学习病灶检测算法可直接应用于肺结节CT筛查产品线'},
+    {id:2,name:'蔚来汽车（NIO）',industry:'新能源汽车',score:85.3,location:'合肥/上海',contact:'rd@nio.com',address:'合肥市经济技术开发区',contact_person:'李总监',contact_phone:'0551-66668888',budget:'2000-5000万元',needs:'车身轻量化材料、碳纤维结构设计',match_detail:'碳纤维复合材料轻量化技术可应用于电池包壳体和车身结构件'},
+    {id:3,name:'三一重工股份有限公司',industry:'工程机械·智能制造',score:82.1,location:'长沙',contact:'rd@sany.com.cn',address:'长沙市经济技术开发区',contact_person:'王部长',contact_phone:'0731-88889999',budget:'1000-3000万元',needs:'工业设备故障预测、知识图谱构建',match_detail:'工业知识图谱技术可直接迁移至工程机械预测性维护场景'},
+    {id:4,name:'海康威视数字技术股份有限公司',industry:'安防·智能视频分析',score:76.4,location:'杭州',contact:'rd@hikvision.com',address:'杭州市滨江区',contact_person:'刘经理',contact_phone:'0571-88885555',budget:'3000-5000万元',needs:'视频流AI分析、边缘计算架构',match_detail:'边缘云协同计算架构可优化现有视频分析产品线'},
+    {id:5,name:'药明康德新药开发有限公司',industry:'CRO·AI制药',score:72.6,location:'上海',contact:'ai@wuxiapptec.com',address:'上海市浦东新区',contact_person:'赵博士',contact_phone:'021-66667777',budget:'2000-4000万元',needs:'AI分子生成、虚拟筛选',match_detail:'扩散模型药物设计能力与企业AI制药平台互补'},
+    {id:6,name:'隆基绿能科技股份有限公司',industry:'光伏·新能源',score:68.9,location:'西安',contact:'tech@longi.com',address:'西安市高新区',contact_person:'陈博士',contact_phone:'029-88887777',budget:'5000万-1亿元',needs:'高效太阳能电池技术、钙钛矿叠层工艺',match_detail:'钙钛矿界面钝化技术与企业叠层电池路线高度匹配'},
+    {id:7,name:'大疆创新科技有限公司',industry:'无人机·机器人',score:65.2,location:'深圳',contact:'rd@dji.com',address:'深圳市南山区',contact_person:'孙总',contact_phone:'0755-99998888',budget:'1000-2000万元',needs:'轻量化结构设计、复合材料应用',match_detail:'碳纤维轻量化技术可用于无人机机身结构优化'},
+    {id:8,name:'华为技术有限公司',industry:'ICT·AI基础设施',score:62.8,location:'深圳',contact:'research@huawei.com',address:'深圳市龙岗区',contact_person:'周首席',contact_phone:'0755-88880000',budget:'面议',needs:'AI算力底座、大模型训练推理优化',match_detail:'大模型压缩与边缘部署技术与企业端侧AI战略一致'}
+  ];
+  var topEnts=ents.slice(0,Math.min(matchTopN,ents.length));
+  var res=document.getElementById('matchResults');
+  var h='<h3>&#127942; 匹配结果 (共 '+topEnts.length+' 家企业)</h3>';
+  topEnts.forEach(function(e){
+    h+='<div class="card" style="cursor:pointer" onclick="openEnterpriseDrawer('+e.id+')"><div style="display:flex;justify-content:space-between;align-items:center"><div><b>'+e.name+'</b><div style="font-size:12px;color:var(--text-light)">'+e.industry+' | '+e.location+'</div><div style="font-size:11px;color:var(--primary);margin-top:4px">&#9889; 技术需求重合：'+e.needs.substring(0,40)+'...</div></div><div style="text-align:center"><div style="font-size:28px;font-weight:800;color:var(--primary)">'+e.score+'</div><div style="font-size:11px;color:var(--text-light)">匹配得分</div></div></div></div>';
+  });
+  res.innerHTML=h;
+  window._matchData=ents;
+  showToast('匹配完成，点击企业卡片查看详情','success');
+  logHistory('trans-match','AI智能匹配','对'+ids.length+'项成果运行了产学研智能匹配',{});
+}
+
+function openEnterpriseDrawer(id){
+  var e=(window._matchData||[]).find(function(x){return x.id===id;});
+  if(!e)return;
+  var drawer=document.getElementById('drawer');
+  drawer.innerHTML='<h3>&#127970; '+e.name+'</h3><button style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:20px;cursor:pointer;color:var(--text-light);font-family:inherit" onclick="closeDrawer()">&#10005;</button>'+
+  '<div style="margin-top:16px"><h4>&#128203; 企业基础信息</h4><table style="margin-top:8px"><tr><td style="font-weight:600">行业分类</td><td>'+e.industry+'</td></tr><tr><td style="font-weight:600">所在地</td><td>'+e.location+'</td></tr><tr><td style="font-weight:600">地址</td><td>'+e.address+'</td></tr></table></div>'+
+  '<div style="margin-top:16px"><h4>&#128100; 联系人信息</h4><table style="margin-top:8px"><tr><td style="font-weight:600">对接负责人</td><td>'+e.contact_person+'</td></tr><tr><td style="font-weight:600">直拨电话</td><td>'+e.contact_phone+'</td></tr><tr><td style="font-weight:600">企业邮箱</td><td>'+e.contact+'</td></tr></table></div>'+
+  '<div style="margin-top:16px"><h4>&#128161; 核心技术痛点</h4><p style="font-size:13px;color:var(--text-sec);margin-top:4px">'+e.needs+'</p></div>'+
+  '<div style="margin-top:16px"><h4>&#128176; 拟提供预算范围</h4><p style="font-size:13px;color:var(--primary);font-weight:600;margin-top:4px">'+e.budget+'</p></div>'+
+  '<div style="margin-top:16px"><h4>&#129300; AI匹配分析与转化建议</h4><p style="font-size:13px;color:var(--text-sec);margin-top:4px">'+e.match_detail+'</p></div>'+
+  '<div style="margin-top:16px"><button class="btn btn-primary" style="width:100%" onclick="showToast(\'已发送技术合作意向邮件至 '+e.contact+'\',\'success\')">&#128228; 发送技术合作意向</button></div>';
+  drawer.classList.add('show');
+  document.getElementById('drawerOverlay').classList.add('show');
+}
+
+function closeDrawer(){
+  document.getElementById('drawer').classList.remove('show');
+  document.getElementById('drawerOverlay').classList.remove('show');
+}
+
+// ============ PROJECT MANAGEMENT (NEW MODULE) ============
+function renderProjectMgmt(){
+  return '<div class="page active"><div class="page-header"><h2>&#128218; 项目管理</h2><div style="margin-left:auto"><button class="btn btn-sm '+(window._pmView==='kanban'?'btn-primary':'btn-outline')+'" onclick="switchPMView(\'kanban\')">&#128203; 看板视图</button><button class="btn btn-sm '+(window._pmView==='table'?'btn-primary':'btn-outline')+'" style="margin-left:4px" onclick="switchPMView(\'table\')">&#128451; 列表视图</button></div></div>'+
+  '<div id="pmContent"></div></div>';
+}
+
+function switchPMView(view){
+  window._pmView=view;
+  if(view==='kanban'){renderPMKanban();}else{renderPMTable();}
+}
+
+function initProjectKanban(){
+  if(!window._pmView)window._pmView='kanban';
+  renderPMKanban();
+}
+
+function renderPMKanban(){
+  var activeProjects=$S.projects.filter(function(p){return p.status==='active';});
+  var cols={'立项启动':[],'执行中':[],'中期检查':[],'结题审计':[]};
+  activeProjects.forEach(function(p){
+    var rate=p.budget>0?p.used/p.budget:0;
+    if(rate<0.15)cols['立项启动'].push(p);
+    else if(rate<0.6)cols['执行中'].push(p);
+    else if(rate<0.85)cols['中期检查'].push(p);
+    else cols['结题审计'].push(p);
+  });
+  var h='<div class="kanban-board">';
+  for(var col in cols){
+    h+='<div class="kanban-col"><h4>'+col+' ('+cols[col].length+')</h4>';
+    cols[col].forEach(function(p){
+      var rate=p.budget>0?Math.round(p.used/p.budget*100):0;
+      var timeRate=0;
+      if(p.start_date&&p.end_date){
+        var totalDays=(new Date(p.end_date)-new Date(p.start_date))/(1000*86400);
+        var elapsed=(new Date()-new Date(p.start_date))/(1000*86400);
+        timeRate=Math.round(Math.min(100,Math.max(0,elapsed/totalDays*100)));
+      }
+      h+='<div class="kanban-card" onclick="openProjectDetail('+p.id+')"><b>'+p.name+'</b><div style="font-size:10px;color:var(--text-light);margin-top:2px">'+p.type+' | '+p.college+'</div><div style="font-size:10px;color:var(--text-light)">负责人: '+(p.members?p.members.split(',')[0]:'-')+'</div><div style="font-size:10px;margin-top:4px">经费执行率: '+rate+'%</div><div class="progress-bar"><div class="fill" style="width:'+rate+'%;background:var(--primary)"></div></div><div style="font-size:10px;margin-top:2px">时间进度: '+timeRate+'%</div><div class="progress-bar"><div class="fill" style="width:'+timeRate+'%;background:var(--success)"></div></div></div>';
+    });
+    h+='</div>';
+  }
+  h+='</div>';
+  document.getElementById('pmContent').innerHTML=h;
+}
+
+function renderPMTable(){
+  var h='<table><thead><tr><th>项目名称</th><th>编号</th><th>类型</th><th>学院</th><th>经费执行</th><th>时间进度</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+  $S.projects.forEach(function(p){
+    var rate=p.budget>0?Math.round(p.used/p.budget*100):0;
+    h+='<tr><td>'+p.name+'</td><td>'+p.proj_no+'</td><td><span class="tag tag-blue">'+p.type+'</span></td><td>'+p.college+'</td><td><div class="progress-bar" style="width:80px;display:inline-block"><div class="fill" style="width:'+rate+'%;background:var(--primary)"></div></div> '+rate+'%</td><td>50%</td><td><span class="tag '+(p.status==='active'?'tag-green':'tag-gray')+'">'+(p.status==='active'?'进行中':'已结题')+'</span></td><td><button class="btn btn-sm btn-primary" onclick="openProjectDetail('+p.id+')">&#128269; 查看详情</button></td></tr>';
+  });
+  h+='</tbody></table>';
+  document.getElementById('pmContent').innerHTML=h;
+}
+
+function openProjectDetail(pid){
+  activeProjectId=pid;projectDetailTab='overview';
+  currentPage='project-detail';
+  pageHistory.push('project-mgmt');
+  updateBreadcrumb('project-detail');
+  document.getElementById('backBtn').style.display='inline';
+  renderPage('project-detail');
+}
+
+function renderProjectDetail(){
+  var p=$S.projects.find(function(x){return x.id===activeProjectId;});
+  if(!p)return '<p>项目未找到</p>';
+  var rate=p.budget>0?Math.round(p.used/p.budget*100):0;
+  var h='<div class="page active"><div class="page-header"><h2>&#128218; 项目详情：'+p.name+'</h2><button class="btn btn-sm btn-outline" onclick="navigateTo(\'project-mgmt\')">&#8617; 返回项目列表</button></div>'+
+  '<div class="tabs"><button class="tab-btn '+(projectDetailTab==='overview'?'active':'')+'" onclick="switchProjectTab(\'overview\')">&#128203; 项目概况</button><button class="tab-btn '+(projectDetailTab==='milestones'?'active':'')+'" onclick="switchProjectTab(\'milestones\')">&#128197; 流转节点</button><button class="tab-btn '+(projectDetailTab==='fund'?'active':'')+'" onclick="switchProjectTab(\'fund\')">&#128176; 经费情况</button><button class="tab-btn '+(projectDetailTab==='docs'?'active':'')+'" onclick="switchProjectTab(\'docs\')">&#128196; 项目文档</button></div>'+
+  '<div id="projectDetailContent"></div></div>';
+  setTimeout(function(){renderProjectTab();},50);
+  return h;
+}
+
+function switchProjectTab(tab){projectDetailTab=tab;renderProjectTab();}
+
+function renderProjectTab(){
+  var p=$S.projects.find(function(x){return x.id===activeProjectId;});
+  if(!p)return;
+  var container=document.getElementById('projectDetailContent');
+  if(!container)return;
+  var rate=p.budget>0?Math.round(p.used/p.budget*100):0;
+  var h='';
+  switch(projectDetailTab){
+    case 'overview':
+      h='<div class="card"><h3>&#128203; 项目基础信息</h3><div class="form-row"><div class="form-field"><label>项目编号</label><p>'+p.proj_no+'</p></div><div class="form-field"><label>项目类型</label><p>'+p.type+'</p></div><div class="form-field"><label>研究领域</label><p>'+p.field+'</p></div><div class="form-field"><label>所属学院</label><p>'+p.college+'</p></div><div class="form-field"><label>起止时间</label><p>'+p.start_date+' ~ '+p.end_date+'</p></div><div class="form-field"><label>项目负责人</label><p>'+(p.members?p.members.split(',')[0]:'-')+'</p></div><div class="form-field full"><label>团队成员</label><p>'+p.members+'</p></div><div class="form-field full"><label>合作单位</label><p>'+p.college+'（联合申报）</p></div></div></div>';
+      break;
+    case 'milestones':
+      h='<div class="card"><h3>&#128197; 关键里程碑</h3><div class="timeline">'+
+      '<div class="timeline-item done"><div class="tl-date">'+p.start_date+'</div><div class="tl-title">任务书签署</div><div style="font-size:12px;color:var(--text-light)">计划: '+p.start_date+' | 实际: '+p.start_date+'</div></div>'+
+      '<div class="timeline-item done"><div class="tl-date">'+(p.start_date?p.start_date.slice(0,4)+'-03-01':'')+'</div><div class="tl-title">经费首批拨付</div><div style="font-size:12px;color:var(--text-light)">首批拨付到账</div></div>'+
+      '<div class="timeline-item active"><div class="tl-date">2025-06-01</div><div class="tl-title">中期考核汇报</div><div style="font-size:12px;color:var(--warning)">进行中 - 待提交中期报告</div></div>'+
+      '<div class="timeline-item"><div class="tl-date">'+p.end_date+'</div><div class="tl-title">最终结题验收</div><div style="font-size:12px;color:var(--text-light)">计划中</div></div>'+
+      '</div>'+
+      '<h4 style="margin-top:16px">&#128200; 甘特图概览</h4><div style="margin-top:8px;font-size:12px">'+
+      '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:120px">任务书签署</span><div style="flex:1;height:20px;background:var(--success-light);border-radius:3px;display:flex;align-items:center;padding:0 8px"><div style="width:100%;height:12px;background:var(--success);border-radius:3px"></div></div><span>100%</span></div>'+
+      '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:120px">经费首拨</span><div style="flex:1;height:20px;background:var(--success-light);border-radius:3px;display:flex;align-items:center;padding:0 8px"><div style="width:100%;height:12px;background:var(--success);border-radius:3px"></div></div><span>100%</span></div>'+
+      '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:120px">中期考核</span><div style="flex:1;height:20px;background:var(--warning-light);border-radius:3px;display:flex;align-items:center;padding:0 8px"><div style="width:65%;height:12px;background:var(--warning);border-radius:3px"></div></div><span>65%</span></div>'+
+      '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:120px">结题验收</span><div style="flex:1;height:20px;background:var(--bg);border-radius:3px;display:flex;align-items:center;padding:0 8px"><div style="width:10%;height:12px;background:var(--disabled);border-radius:3px"></div></div><span>10%</span></div>'+
+      '</div></div>';
+      break;
+    case 'fund':
+      var fundCats=[
+        {name:'设备费',budget:200000,used:165000,locked:15000},
+        {name:'材料费',budget:150000,used:98000,locked:20000},
+        {name:'差旅费',budget:80000,used:52000,locked:0},
+        {name:'劳务费',budget:130000,used:85000,locked:10000},
+        {name:'版面费',budget:60000,used:32000,locked:5000},
+        {name:'会议费',budget:40000,used:18000,locked:0},
+      ];
+      var totalBudget=fundCats.reduce(function(s,c){return s+c.budget;},0);
+      var totalUsed=fundCats.reduce(function(s,c){return s+c.used;},0);
+      h='<div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">'+
+      '<div class="card"><h3>&#128176; 经费总览</h3><div style="text-align:center"><div style="width:200px;height:200px;margin:0 auto" id="ec_fund_donut"></div></div>'+
+      '<div style="margin-top:12px;display:flex;justify-content:center;gap:24px"><div style="text-align:center"><div style="font-size:24px;font-weight:800;color:var(--primary)">&yen;'+(totalBudget/10000).toFixed(0)+'万</div><div style="font-size:11px;color:var(--text-light)">总预算</div></div><div style="text-align:center"><div style="font-size:24px;font-weight:800;color:var(--success)">&yen;'+(totalUsed/10000).toFixed(0)+'万</div><div style="font-size:11px;color:var(--text-light)">已执行</div></div><div style="text-align:center"><div style="font-size:24px;font-weight:800;color:var(--warning)">&yen;'+((totalBudget-totalUsed)/10000).toFixed(0)+'万</div><div style="font-size:11px;color:var(--text-light)">剩余</div></div></div></div>'+
+      '<div class="card"><h3>&#128200; 科目明细</h3><table><thead><tr><th>科目</th><th>预算</th><th>已使用</th><th>锁定</th><th>剩余</th><th>使用率</th></tr></thead><tbody>';
+      fundCats.forEach(function(c){
+        var rem=c.budget-c.used-c.locked;
+        var ur=Math.round(c.used/c.budget*100);
+        h+='<tr><td>'+c.name+'</td><td>&yen;'+c.budget.toLocaleString()+'</td><td>&yen;'+c.used.toLocaleString()+'</td><td>&yen;'+c.locked.toLocaleString()+'</td><td>&yen;'+rem.toLocaleString()+'</td><td><div class="progress-bar" style="width:60px;display:inline-block"><div class="fill" style="width:'+ur+'%;background:'+(ur>90?'var(--danger)':ur>70?'var(--warning)':'var(--success)')+'"></div></div> '+ur+'%</td></tr>';
+      });
+      h+='</tbody></table></div></div>';
+      break;
+    case 'docs':
+      h='<div class="card"><h3>&#128196; 项目共享文档库</h3>'+
+      '<div class="upload-zone" style="padding:16px;margin-bottom:12px" onclick="uploadProjectDoc()"><p>拖拽文件到此处上传 | 点击上传</p></div>'+
+      '<div style="display:grid;grid-template-columns:2fr 1fr;gap:16px"><div><table><thead><tr><th>文件名</th><th>上传者</th><th>大小</th><th>时间</th><th>操作</th></tr></thead><tbody id="pmDocsBody">'+
+      '<tr><td>中期检查报告_v2.pdf</td><td>孙教授</td><td>2.3 MB</td><td>2025-05-20</td><td><button class="btn btn-sm" onclick="showToast(\'预览文件：中期检查报告_v2.pdf\',\'success\')">&#128269; 预览</button> <button class="btn btn-sm btn-danger" onclick="deleteProjectDoc(1,3)">&#10005; 删除</button></td></tr>'+
+      '<tr><td>实验数据汇总.xlsx</td><td>林师兄</td><td>1.1 MB</td><td>2025-04-15</td><td><button class="btn btn-sm" onclick="showToast(\'预览文件：实验数据汇总.xlsx\',\'success\')">&#128269; 预览</button> <button class="btn btn-sm" disabled title="非文件上传者，无权删除" style="opacity:.4">&#10005; 删除</button></td></tr>'+
+      '<tr><td>经费使用明细.pdf</td><td>张明远</td><td>0.8 MB</td><td>2025-03-10</td><td><button class="btn btn-sm" onclick="showToast(\'预览文件：经费使用明细.pdf\',\'success\')">&#128269; 预览</button> <button class="btn btn-sm btn-danger" onclick="deleteProjectDoc(3,1)">&#10005; 删除</button></td></tr>'+
+      '</tbody></table></div>'+
+      '<div class="card"><h4>&#128337; 文档修改日志</h4>'+
+      '<div style="font-size:12px"><div style="padding:4px 0;border-bottom:1px solid var(--border)">孙教授 于 2025-05-20 上传了「中期检查报告_v2.pdf」</div>'+
+      '<div style="padding:4px 0;border-bottom:1px solid var(--border)">林师兄 于 2025-04-15 上传了「实验数据汇总.xlsx」</div>'+
+      '<div style="padding:4px 0;border-bottom:1px solid var(--border)">张明远 于 2025-03-10 上传了「经费使用明细.pdf」</div>'+
+      '<div style="padding:4px 0;border-bottom:1px solid var(--border)">林师兄 于 2025-04-20 预览了「中期检查报告_v2.pdf」</div></div></div></div></div>';
+      break;
+  }
+  container.innerHTML=h;
+  if(projectDetailTab==='fund'){
+    setTimeout(function(){
+      var dom=document.getElementById('ec_fund_donut');if(!dom)return;
+      loadECharts(function(){
+        var c=echarts.init(dom);
+        var data=[{value:165000,name:'设备费'},{value:98000,name:'材料费'},{value:52000,name:'差旅费'},{value:85000,name:'劳务费'},{value:32000,name:'版面费'},{value:18000,name:'会议费'}];
+        c.setOption({tooltip:{trigger:'item'},series:[{type:'pie',radius:['45%','70%'],data:data,label:{formatter:'{b}\n{d}%'}}]});
+      });
+    },300);
+  }
+}
+
+function initProjectDetailCharts(){
+  if(projectDetailTab==='fund')renderProjectTab();
+}
+
+function uploadProjectDoc(){
+  var filename=prompt('请输入文件名称：','新文档_v1.pdf');
+  if(!filename)return;
+  showToast('文件「'+filename+'」上传中...','warning');
+  setTimeout(function(){
+    showToast('文件上传成功，已同步至文档库','success');
+    logHistory('project-detail','上传文档','上传了文件「'+filename+'」至项目文档库',{});
+  },1000);
+}
+
+function deleteProjectDoc(docId,uploaderId){
+  if(currentUser&&currentUser.id!==uploaderId&&currentRole!=='super_admin'){
+    showToast('非文件上传者，无权删除','error');return;
+  }
+  if(!confirm('确定删除该文件吗？此操作不可撤销。'))return;
+  showToast('文件已删除','error');
+  logHistory('project-detail','删除文档','删除了项目文档',{});
+}
+
+// ============ OTHER PAGES ============
+function renderAuditLogs(){
+  return '<div class="page active"><div class="page-header"><h2>&#128203; 系统审计日志</h2></div>'+
+  '<table><thead><tr><th>时间</th><th>操作人</th><th>操作类型</th><th>详情</th><th>IP</th></tr></thead><tbody>'+
+  '<tr><td>2026-06-15 09:00</td><td>周老师</td><td><span class="tag tag-blue">登录</span></td><td>系统登录成功</td><td>192.168.1.100</td></tr>'+
+  '<tr><td>2026-06-15 08:45</td><td>林师兄</td><td><span class="tag tag-yellow">代办</span></td><td>提交报销单 #2026001</td><td>192.168.1.101</td></tr>'+
+  '<tr><td>2026-06-15 08:30</td><td>孙教授</td><td><span class="tag tag-green">授权</span></td><td>创建授权：林师兄-报销</td><td>192.168.1.102</td></tr>'+
+  '<tr><td>2026-06-14 16:20</td><td>王教授</td><td><span class="tag tag-yellow">审批</span></td><td>评审了国自然申报书 #2026003</td><td>192.168.1.103</td></tr>'+
+  '</tbody></table></div>';
+}
+
+function renderMessages(){
+  return '<div class="page active"><div class="page-header"><h2>&#128276; 消息中心</h2></div>'+
+  '<div class="card"><div class="todo-item" style="cursor:pointer"><div><b>系统通知</b> - 国自然申报截止提醒</div><div style="font-size:11px;color:var(--text-light)">2026-06-15 08:00</div></div>'+
+  '<div class="todo-item" style="cursor:pointer"><div><b>审批通知</b> - 版面费报销AI预审通过</div><div style="font-size:11px;color:var(--text-light)">2026-06-15 07:30</div></div>'+
+  '<div class="todo-item" style="cursor:pointer"><div><b>系统通知</b> - 数据源CNKI同步完成</div><div style="font-size:11px;color:var(--text-light)">2026-06-15 07:00</div></div>'+
+  '<div class="todo-item" style="cursor:pointer"><div><b>评审通知</b> - 收到新的待审批申报书</div><div style="font-size:11px;color:var(--text-light)">2026-06-14 16:00</div></div></div></div>';
+}
+
+// ============ UTILITY ============
+function switchTab(el,tab){
+  var parent=el.parentElement;
+  var btns=parent.querySelectorAll('.tab-btn');
+  btns.forEach(function(b){b.classList.remove('active');});
+  el.classList.add('active');
+  if(tab==='dedup'||tab==='entity'){
+    var dedup=document.getElementById('cleanDedup');
+    var entity=document.getElementById('cleanEntity');
+    if(dedup)dedup.style.display=tab==='dedup'?'block':'none';
+    if(entity)entity.style.display=tab==='entity'?'block':'none';
+  }
+}
+
+function showToast(msg,type){
+  var t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast '+type+' show';
+  clearTimeout(window._toastTimer);
+  window._toastTimer=setTimeout(function(){t.classList.remove('show');},3000);
+}
+
+function showHelp(){document.getElementById('helpModal').classList.add('show');}
+function closeHelp(){document.getElementById('helpModal').classList.remove('show');}
+
+function openModal(title,body,onConfirm){
+  document.getElementById('genericModalTitle').textContent=title;
+  document.getElementById('genericModalBody').innerHTML=body;
+  var footer=document.getElementById('genericModalFooter');
+  footer.innerHTML=onConfirm?'<button class="btn btn-outline" onclick="closeModal()">取消</button><button class="btn btn-primary" id="modalConfirmBtn">确认</button>':'<button class="btn btn-outline" onclick="closeModal()">关闭</button>';
+  document.getElementById('genericModal').classList.add('show');
+  if(onConfirm)document.getElementById('modalConfirmBtn').onclick=onConfirm;
+}
+function closeModal(){document.getElementById('genericModal').classList.remove('show');}
+</script>
+</body>
+</html>
